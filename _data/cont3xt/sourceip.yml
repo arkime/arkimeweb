@@ -1,0 +1,29 @@
+name: "SourceIP.io Integration"
+before: |
+  <p>
+    Since 7.0 Cont3xt can look up who operates an IP, its ASN origins with RPKI status and its registry allocation from <a href="https://sourceip.io/">SourceIP.io</a>.
+    Without a key it uses the free anonymous lookup.
+    Users can set their own key, and with their own key their own endpoint, in the integration settings in the UI.
+    Settings go in the <code>[sourceip]</code> section.
+  </p>
+
+settings:
+  - key: key
+    value: EMPTY
+    text: The SourceIP.io api key for users who haven't set their own, a free key allows 1,000 lookups a day instead of 100
+
+  - key: endpoint
+    value: https://api.sourceip.io
+    text: The endpoint that came with the key
+
+  - key: allowedEndpoints
+    value: endpoint
+    text: Comma separated list of the endpoints users may set with their own key, compared by scheme, host and path. By default users can only use the configured <code>endpoint</code>. Redirects from a user's endpoint are only followed to these endpoints.
+
+  - key: insecure
+    value: false
+    text: If true certificate verification will be disabled for https calls to the configured <code>endpoint</code>
+
+  - key: caTrustFile
+    value: EMPTY
+    text: File with PEM encoded CA certificates to trust for https calls to the configured <code>endpoint</code>

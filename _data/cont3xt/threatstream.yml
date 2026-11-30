@@ -1,0 +1,24 @@
+name: "Threatstream Integration"
+before: |
+  <p>
+    Cont3xt can search <a href="https://www.anomali.com/products/threatstream">Anomali ThreatStream</a> for domains, ips, emails, urls and hashes.
+    Users usually set their own api user and key in the integration settings in the UI, and with their own user and key their own host.
+    Settings go in the <code>[Threatstream]</code> section.
+  </p>
+
+settings:
+  - key: user
+    value: EMPTY
+    text: The api user for users who haven't set their own
+
+  - key: key
+    value: EMPTY
+    text: The api key for users who haven't set their own
+
+  - key: host
+    value: api.threatstream.com
+    text: The Threatstream host to query, only set for an on-premise deployment
+
+  - key: allowedHosts
+    value: host
+    text: (Since 7.0) Comma separated list of the hosts users may set with their own user and key. By default users can only use the configured <code>host</code>. Redirects from a user's host are only followed to these hosts over https.
