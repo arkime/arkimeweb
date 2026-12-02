@@ -7,7 +7,7 @@
 
     title: Docker
     description: One sentence, ~155 characters, shown in search results.
-    image: assets/some-page-image.png   # optional, defaults to the logo
+    image: assets/some-page-image.png   # optional, defaults to the 1200x630 logo card
 
   Pages with no description fall back to the site description.
 {%- endcomment -%}
@@ -22,7 +22,7 @@
 {%- endif -%}
 {%- assign headDesc = page.description | default: site.description | strip_newlines | strip -%}
 {%- assign headUrl = page.url | absolute_url -%}
-{%- assign headImage = page.image | default: "assets/Arkime_Logo_FullGradientBlack@2x.png" | absolute_url -%}
+{%- assign headImage = page.image | default: "assets/arkime-social-card.png" | absolute_url -%}
 <head>
 
   <!-- Google Analytics (GA4) -->
@@ -49,6 +49,10 @@
   <meta property="og:url" content="{{ headUrl }}" />
   <meta property="og:description" content="{{ headDesc | escape }}" />
   <meta property="og:image" content="{{ headImage }}" />
+  {%- unless page.image %}
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  {%- endunless %}
   <!-- twitter card tags additive with the og: tags -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:domain" content="arkime.com" />
