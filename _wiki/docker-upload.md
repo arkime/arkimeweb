@@ -1,6 +1,6 @@
 ---
-title: Arkime 7 Viewer with PCAP Upload
-description: "A complete Docker Compose file for an Arkime 7 viewer that takes pcap uploads, with OpenSearch and the JA4+ plugin included."
+title: Arkime 7 Upload Only Viewer
+description: "A complete Docker Compose file for an upload only Arkime 7 viewer: no live capture, you upload pcap files in the UI. OpenSearch and the JA4+ plugin included."
 layout: wiki
 permalink: "/docker-upload"
 copyLink: True
@@ -8,7 +8,7 @@ copyLink: True
 
 <div class="full-height-and-width-container with-footer p-3" markdown="1">
 
-# Arkime 7 Viewer with PCAP Upload
+# Arkime 7 Upload Only Viewer
 {: .section-header.mt-1 }
 
 This is a complete Docker Compose file for looking at pcap files with the [Arkime 7](/release-v7) development snapshot.
@@ -27,7 +27,7 @@ Everything you may want to change is in the **SETTINGS** block near the top of t
 
 ```yaml
 ################################################################################
-# Arkime 7 (dev7 snapshot) viewer with pcap upload and the JA4+ plugin
+# Arkime 7 (dev7 snapshot) upload only viewer with the JA4+ plugin
 #
 # No live capture. You upload pcap in the viewer and it runs capture on each file.
 #

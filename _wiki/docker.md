@@ -382,10 +382,10 @@ services:
     restart: always
 ```
 
-### Arkime 7 Viewer with PCAP Upload
+### Arkime 7 Upload Only Viewer
 {: .subsubsection }
 
-Just want to look at some pcap files? [Arkime 7 Viewer with PCAP Upload](/docker-upload) is a single compose file with its own OpenSearch, the [ja4 plugin](https://arkime.com/ja4) and uploads through the viewer UI turned on, and no live capture.
+Just want to look at some pcap files? [Arkime 7 Upload Only Viewer](/docker-upload) is a single compose file with its own OpenSearch, the [ja4 plugin](https://arkime.com/ja4) and uploads through the viewer UI turned on, and no live capture.
 
 ### Arkime 7 with ClickHouse Sessions
 {: .subsubsection }
@@ -562,7 +562,7 @@ capture needs time to flush its sessions and close its pcap files. Docker's defa
 ### Uploading PCAP through the UI does nothing useful
 
 [uploadCommand](/settings#uploadCommand) runs `capture` inside the **viewer** container, so that viewer also needs the GeoIP, RIR and OUI settings and the MaxMind volume, otherwise the uploaded sessions are missing the enrichment your sensors add. The [UDR7 guide](/udr7) shows the full group of settings to enable together.
-For a complete compose file built around uploads, see [Arkime 7 Viewer with PCAP Upload](/docker-upload).
+For a complete upload only compose file, see [Arkime 7 Upload Only Viewer](/docker-upload).
 
 For a more complete real-world example (including a colocated Elasticsearch container, ILM, the ja4 plugin, TZSP capture, and a Caddy HTTPS proxy), see the [UDR7 guide](/udr7).
 
