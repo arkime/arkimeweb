@@ -2,12 +2,15 @@
 # newcomer needs first, first. Titles and descriptions come from each page's
 # own front matter, so they can't drift; set title/desc here only for pages
 # that have no description front matter (the standalone .html pages).
+# also_url/also_text add a small "or the <link>" line under an item.
 
 - group: Get it running
   blurb: Everything between "I have traffic" and "I'm searching sessions".
   items:
     - url: /install
     - url: /docker
+      also_url: /docker-upload
+      also_text: Upload Only example
     - url: /architecture
     - url: /estimators
       title: Hardware Estimators

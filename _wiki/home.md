@@ -59,6 +59,7 @@ Stuck, or just want to ask something? [Where to ask Arkime questions](/questions
   <div class="col-md-6 mb-3">
     <a href="{{ item.url }}"><strong>{{ t }}</strong></a>
     <div class="small text-muted">{{ d }}</div>
+    {% if item.also_url %}<div class="small">or the <a href="{{ item.also_url }}">{{ item.also_text }}</a></div>{% endif %}
   </div>
 {% endfor %}
 </div>

@@ -8,6 +8,7 @@
   items:
     - url: /install
     - url: /docker
+    - url: /docker-upload
     - url: /multihost
     - url: /estimators
       title: Estimators
