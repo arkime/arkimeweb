@@ -46,6 +46,7 @@
 - group: Enrich your data
   blurb: Add context from threat intel and from systems you already run.
   items:
+    - url: /geo
     - url: /wise
     - url: /wise-configs
     - url: /wisesources

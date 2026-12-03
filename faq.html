@@ -305,8 +305,8 @@ title: FAQ
       </a>
       <a class="nav-link nested"
         href="#maxmind"
-        title="Installing MaxMind Geo free database files">
-        Installing MaxMind Geo Free Database Files
+        title="Installing GeoIP database files">
+        Installing GeoIP Database Files
       </a>
       <a class="nav-link nested"
         href="#loglines"
@@ -3410,11 +3410,25 @@ cp /etc/systemd/system/arkimecapture1.service /etc/systemd/system/arkimecapture2
       </p>
 
       <h3 class="subsection" id="maxmind">
-        Installing MaxMind Geo free database files
+        Installing GeoIP database files
         <span class="fa fa-link small copy-link cursor-copy"
           onclick="copyLink(this, 'faq')">
         </span>
       </h3>
+      <p>
+        Arkime does not ship a geolocation database and does not download one for you.
+        You pick a vendor, put the <code>.mmdb</code> file on each capture machine and point
+        <a href="/settings#geoFile">geoFile</a> and <a href="/settings#geoASNFile">geoASNFile</a> at it.
+        Since 7.0.0 Arkime detects the vendor from the file itself, so MaxMind,
+        db-ip, ipinfo, GeoOpen and IP2Location LITE files all work.
+      </p>
+      <p>
+        See <a href="/geo">GeoIP and ASN Data</a> for what country, region, city and ASN
+        data each vendor gives you, which free databases need an account, how the paid
+        ones differ and how to keep the files up to date.
+        The rest of this entry covers the MaxMind setup, since that is the one that needs
+        an account and a license key.
+      </p>
       <p>
         MaxMind <a href="https://blog.maxmind.com/2019/12/18/significant-changes-to-accessing-and-using-geolite2-databases/">changed</a> how you download their free database files.
         You now need to signup for an account and setup the geoipupdate program.
@@ -3431,7 +3445,7 @@ cp /etc/systemd/system/arkimecapture1.service /etc/systemd/system/arkimecapture2
           <li>Select Yes when asked "Will this key be used for GeoIP Update?" and select the version you have</li>
           <li>Use the MaxMind feature to generate a config file for you, usually you will replace <code>/etc/GeoIP.conf</code> with this file</li>
           <li>Run <code>geoipupdate</code> as root and see if it works</li>
-          <li>Restart capture</li>
+          <li>Restart capture. Arkime 7 reloads the file when it changes, so this is only needed the first time.</li>
         </ol>
 
       <h3 class="subsection" id="loglines">

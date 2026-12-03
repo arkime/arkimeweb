@@ -38,6 +38,7 @@
 
 - group: Capture
   items:
+    - url: /geo
     - url: /rulesformat
     - url: /rules
     - url: /taggerformat

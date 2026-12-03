@@ -1,9 +1,9 @@
 name: override-ips
 before: |
   <p>
-    The <code>[override-ips]</code> section allows you to override the MaxMind databases
-    for the fields set, but fields not set will still use MaxMind (for example,
-    if you set tags but not country, it will use MaxMind for the country).
+    The <code>[override-ips]</code> section allows you to override the <a href="/geo">GeoIP</a> databases
+    for the fields set, but fields not set still come from the database (for example,
+    if you set tags but not country, it will use the geo database for the country).
     Spaces and capitalization are very important.
   </p>
   <p>
@@ -15,7 +15,7 @@ after: |
     Example:
   </p>
   <pre><code>[override-ips]
-  10.1.0.0/16=tag:ny-office;country:US;asn:AS0000 This is neat
+  10.1.0.0/16=tag:ny-office;country:US;region:NY;city:New York;asn:AS0000 This is neat
   </code></pre>
 
 settings:
@@ -28,6 +28,12 @@ settings:
 
   - key: country
     text: A 2-letter country code to set for matching sessions
+
+  - key: region
+    text: (Since 6.0.0) A region/subdivision code to set for matching sessions
+
+  - key: city
+    text: (Since 6.0.0) A city name to set for matching sessions
 
   - key: asn
     text: An ASN value to set for matching sessions
