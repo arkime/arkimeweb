@@ -15,7 +15,7 @@ This is a complete Docker Compose file for looking at pcap files with the [Arkim
 There is no live capture. You upload pcap on the viewer's **Upload** page and the viewer runs `capture` on each file with the [JA4+ plugin](/ja4) loaded.
 It starts its own single node OpenSearch, so Docker is all you need.
 
-Arkime 7 is still a release candidate and this uses the snapshot image, so don't use it for anything you need to keep.
+Arkime 7 is still a release candidate and this uses the snapshot image, so don't use it for anything important.
 See [Arkime with Docker](/docker) for the image tags, the `docker.sh` options and examples with live capture.
 
 ## The Compose File
@@ -83,7 +83,7 @@ name: arkime-upload
 ################################################################################
 
 # CHANGE (required): replace with your own long random string, keep the quotes
-# and don't use a $ in it. It encrypts the stored user passwords, so changing
+# and don't use a $ in it. It encrypts the already hashed user passwords, so changing
 # it later breaks every login.
 x-password-secret: &password-secret "CHANGE-ME-to-a-long-random-string"
 
