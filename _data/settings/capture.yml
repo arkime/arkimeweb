@@ -60,9 +60,15 @@ settings:
       (Since 7.0.0) Replaces <a href="#geoLite2ASN">geoLite2ASN</a>.
       Semicolon ';' separated list of mmdb ASN files, the first file found is used.
       If no files are found a warning is issued, set to a blank string to disable the warning.
-      MaxMind GeoLite2/GeoIP2 and db-ip ASN files are supported.
+      MaxMind GeoLite2/GeoIP2, db-ip, and IP2Location ASN LITE MMDB files are supported.
       Not needed when <a href="#geoFile">geoFile</a> is an ipinfo or GeoOpen Country-ASN file, since those include the ASN data.
       The file is reloaded when it changes.
+      Download links:
+      <a href="https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/" rel="nofollow">MaxMind GeoLite2</a>,
+      <a href="https://db-ip.com/db/lite.php" rel="nofollow">db-ip lite</a>,
+      <a href="https://ipinfo.io/lite" rel="nofollow">ipinfo free</a>,
+      <a href="https://data.public.lu/en/datasets/geo-open-ip-address-geolocation-per-country-in-mmdb-format/" rel="nofollow">GeoOpen</a>,
+      and <a href="https://lite.ip2location.com/" rel="nofollow">IP2Location LITE</a>.
 
   - key: geoFile
     value: "/var/lib/GeoIP/GeoLite2-City.mmdb;/var/lib/GeoIP/GeoLite2-Country.mmdb;/usr/share/GeoIP/GeoLite2-City.mmdb;/usr/share/GeoIP/GeoLite2-Country.mmdb;/opt/arkime/etc/GeoLite2-City.mmdb;/opt/arkime/etc/GeoLite2-Country.mmdb"
@@ -71,9 +77,16 @@ settings:
       Semicolon ';' separated list of mmdb country or city files, the first file found is used.
       If no files are found a warning is issued, set to a blank string to disable the warning.
       The vendor is detected from the file, supported are MaxMind GeoLite2/GeoIP2 Country or City, db-ip,
-      ipinfo (location and ASN in one file) and GeoOpen (Country or Country-ASN).
+      ipinfo (location and ASN in one file), GeoOpen (Country or Country-ASN), and IP2Location LITE
+      (DB1 country or DB11 city MMDB files work as-is).
       The region and city names are saved when a city database is used.
       The file is reloaded when it changes.
+      Download links:
+      <a href="https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/" rel="nofollow">MaxMind GeoLite2</a>,
+      <a href="https://db-ip.com/db/lite.php" rel="nofollow">db-ip lite</a>,
+      <a href="https://ipinfo.io/lite" rel="nofollow">ipinfo free</a>,
+      <a href="https://data.public.lu/en/datasets/geo-open-ip-address-geolocation-per-country-in-mmdb-format/" rel="nofollow">GeoOpen</a>,
+      and <a href="https://lite.ip2location.com/" rel="nofollow">IP2Location LITE</a>.
 
   - key: geoLite2ASN
     value: "/usr/share/GeoIP/GeoLite2-ASN.mmdb;/opt/arkime/etc/GeoLite2-ASN.mmdb"
