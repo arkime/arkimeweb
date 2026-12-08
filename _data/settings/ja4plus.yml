@@ -20,17 +20,16 @@ before: |
   <div>
     The JA4+ algorithms are shipped as a separate capture plugin. To install and enable them:
     <ul>
-      <li>Download the plugin matching your OS and CPU architecture. Make sure you download the plugin from the same Arkime release as the version of Arkime you are running &mdash; mismatched versions will not load. The following builds are provided:
+      <li>Download the build matching your OS and CPU architecture. Make sure you download it from the same Arkime release as the version of Arkime you are running &mdash; mismatched versions will not load. For Arkime 7 download the <code>.tgz</code>, which holds the plugin <code>.so</code>, its dashboard (<code>ja4plus.dashboard.json</code>) and its field names in each language (<code>ja4plus.i18n.json</code>). Before Arkime 7 download the <code>.so</code>. The following builds are provided:
         <ul>
-          <li><code>ja4plus.amd64.so</code> &mdash; Linux x86_64 (Intel/AMD 64-bit)</li>
-          <li><code>ja4plus.arm64.so</code> &mdash; Linux ARM64 (aarch64)</li>
-          <li><code>ja4plus.freebsd-amd64.so</code> &mdash; FreeBSD x86_64</li>
+          <li><code>ja4plus.amd64.tgz</code> or <code>ja4plus.amd64.so</code> &mdash; Linux x86_64 (Intel/AMD 64-bit)</li>
+          <li><code>ja4plus.arm64.tgz</code> or <code>ja4plus.arm64.so</code> &mdash; Linux ARM64 (aarch64)</li>
+          <li><code>ja4plus.freebsd-amd64.tgz</code> or <code>ja4plus.freebsd-amd64.so</code> &mdash; FreeBSD x86_64</li>
         </ul>
       </li>
-      <li>Copy the downloaded plugin to the <code>/opt/arkime/plugins</code> directory on every machine that runs capture.</li>
+      <li>For Arkime 7, extract the <code>.tgz</code> into the <code>/opt/arkime/plugins</code> directory on every machine that runs capture or viewer, for example <code>tar xzf ja4plus.amd64.tgz -C /opt/arkime/plugins</code>. Capture loads the plugin, viewer finds the dashboard and field names there (see <a href="#dashboardsDir">dashboardsDir</a> and <a href="#pluginsDir">pluginsDir</a>). Before Arkime 7, copy the <code>.so</code> to the <code>/opt/arkime/plugins</code> directory on every machine that runs capture.</li>
       <li>Edit <code>/opt/arkime/etc/config.ini</code> and add the plugin filename to the <code>plugins=</code> line, for example: <code>plugins=ja4plus.amd64.so</code> (use the filename that matches the plugin you downloaded).</li>
-      <li>Restart capture. The new JA4+ fields will be created and populated automatically on new sessions.</li>
-      <li>(Since 7.0.0) Download <code>ja4plus.dashboard.json</code> from the same release and copy it to the <code>/opt/arkime/etc/dashboards</code> directory (see <a href="#dashboardsDir">dashboardsDir</a>) on the viewer machines your users browse to, not every capture node. The JA4+ dashboard then shows up in the Arkime tab, no restart needed.</li>
+      <li>Restart capture. The new JA4+ fields will be created and populated automatically on new sessions. Restart viewer to pick up the field names; the JA4+ dashboard shows up in the Arkime tab without a restart.</li>
     </ul>
   </div>
 

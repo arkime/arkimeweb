@@ -17,6 +17,7 @@
       desc: Work out how many machines, how much disk and how much memory your traffic needs before you buy anything.
     - url: /multihost
     - url: /esssl
+    - url: /permissions
 
 - group: Use it day to day
   blurb: The pages you'll come back to once Arkime is up.
