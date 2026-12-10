@@ -46,6 +46,7 @@
     - url: /s3
     - url: /command-socket
     - url: /python
+    - url: /lua
     - url: /sanitize
 
 - group: Viewer

@@ -36,6 +36,16 @@ The Python Arkime module has high level methods to register callbacks for packet
  * PORT_SCTP_SRC : Integer - Match SCTP source port
  * PORT_SCTP_DST : Integer - Match SCTP destination port
 
+### HttpKind - The HttpKind for register_http_cb, which part of a HTTP message the callback is for. Added in 7.0.
+ * HTTP_MESSAGE_BEGIN : Integer - Start of a request or response, the data is the method for a request and None for a response
+ * HTTP_URL : Integer - The request url
+ * HTTP_HEADER_FIELD : Integer - A header name, lower cased
+ * HTTP_HEADER_FIELD_RAW : Integer - A header name, as sent
+ * HTTP_HEADER_VALUE : Integer - A header value
+ * HTTP_HEADERS_COMPLETE : Integer - All the headers have been seen, the data is None
+ * HTTP_BODY : Integer - The next chunk of the body
+ * HTTP_MESSAGE_COMPLETE : Integer - End of a request or response, the data is None
+
 ## Callbacks
 
 ### classifyCb(session, packetBytes, packetLen, direction)
@@ -66,6 +76,34 @@ after being registered with arkime_session.register_parser().
 * 0: Normal case, continue receiving packets
  >0: Number of bytes consumed (used when this protocol wraps others)
 
+### long parserBufCb(session, pb, buf, direction)
+
+Buffered parser callback for protocol dissection. Called for every packet of a session after
+being registered with arkime_session.register_parser_buf(). Data is automatically accumulated
+in a per-direction buffer (up to 8KB) and passed as a memoryview.
+
+* session: Opaque session handle, use with arkime_session module methods.
+* pb: Parser buffer handle, use with parser_buf_del/parser_buf_skip.
+* buf: Read-only memoryview of accumulated buffer data; only valid during callback.
+* which: Direction: 0 = client to server, 1 = server to client.
+* Returns: 
+  -1: Unregister parser (no more callbacks for this session)
+* 0: Normal case, continue receiving packets
+ >0: Number of bytes consumed (used when this protocol wraps others)
+
+### long httpCb(session, data, which)
+
+HTTP parser callback. Called on the packet thread as the HTTP parser reaches each part of a
+request or response, after being registered with arkime.register_http_cb(). Added in 7.0.
+
+* session: Opaque session handle, use with arkime_session module methods.
+* data: Read-only memoryview of the part being reported; only valid during callback.
+ None for the kinds that have no data.
+* which: 0 = request, 1 = response.
+* Returns: 
+  -1: Stop calling this callback for this session
+ anything else: Keep calling
+
 ### saveCb(session, final)
 
 Session save callback. Used for both pre_save and save callbacks.
@@ -74,6 +112,15 @@ Session save callback. Used for both pre_save and save callbacks.
 * final: Non-zero if this is the final save for this session, 0 if more linked sessions follow.
 
 ## Methods
+
+### config(key, default)
+
+Read a setting from the Arkime config, the same way capture does: the node's section first, then [default]. Added in 7.0.
+
+* key: The name of the setting (e.g., "rotateIndex").
+* default: What to return when the setting isn't set.
+
+Returns str: The value of the setting as a string, or default when it isn't set.
 
 ### fieldPos field_define(fieldExpression, fieldDefinition)
 
@@ -94,6 +141,15 @@ Retrieve the field position for a previously defined field expression.
 * fieldExpression: The expression used in viewer to access the field (e.g., "myproto.field").
 
 Returns int: The field position, or -1 if the field does not exist.
+
+### register_http_cb(httpKind, httpCb)
+
+Register a callback to be called by the HTTP parser as it parses the requests and responses
+of every HTTP session. Must be called at startup, not from callbacks. Up to 32 callbacks can
+be registered for each kind. Added in 7.0.
+
+* httpKind: One of the HTTP_ constants, which part of the HTTP message to be called for.
+* httpCb: The callback function with signature (session, data, which) -> int | None.
 
 ### register_port_classifier(name, port, portKind, classifyCb)
 
@@ -125,7 +181,7 @@ of a session in each direction that matches the matchBytes starting at the match
 
 * name: The short name of the classifier, used internally to identify the classifier.
 * matchOffset: The byte offset in the packet where the matchBytes should be found.
-* matchBytes: The bytes to match in the packet.
+* matchBytes: The bytes to match in the packet, b"" matches every session.
 * classifyCb: The callback to call when the classifier matches. The which field will contain the direction AND sctp stream id. Arkime will send full messages to the callback.
 
 ### register_sctp_protocol_classifier(name, protocol, classifyCb)
@@ -144,7 +200,7 @@ of a session in each direction that matches the matchBytes starting at the match
 
 * name: The short name of the classifier, used internally to identify the classifier.
 * matchOffset: The byte offset in the packet where the matchBytes should be found.
-* matchBytes: The bytes to match in the packet.
+* matchBytes: The bytes to match in the packet, b"" matches every session.
 * classifyCb: The callback to call when the classifier matches.
 
 ### register_udp_classifier(name, matchOffset, matchBytes, classifyCb)
@@ -154,7 +210,8 @@ of a session in each direction that matches the matchBytes starting at the match
 
 * name: The short name of the classifier, used internally to identify the classifier.
 * matchOffset: The byte offset in the packet where the matchBytes should be found.
-* matchBytes: The bytes to match in the packet.
+* matchBytes: The bytes to match in the packet, b"" matches every session except the ones
+ on port 53, use register_port_classifier for those.
 * classifyCb: The callback to call when the classifier matches.
 
 ## Variables
@@ -211,7 +268,7 @@ Optimized version of add_string(session, 'tags', tag).
 ### decref(session)
 
 Decrement the reference count of a session. Call after incref when done with async operations.
-The session may be freed when the reference count reaches zero.
+The session may be saved and freed when the reference count reaches zero, don't use it afterwards.
 
 * session: The session object previously passed to incref.
 
@@ -221,6 +278,9 @@ Retrieve the value of a session field.
 
 * session: The session object from the classifyCb or parserCb.
 * fieldPosOrExp: The field position returned by field_define/field_get or the field expression.
+ Besides the fields sessions are saved with, these can be read by expression:
+ ip.src, port.src, ip.dst, port.dst, ip.protocol (the number), packets.src, packets.dst,
+ databytes.src, databytes.dst, communityId and the tcpflags.* counts.
  The field value. Returns a list for multi-value fields, a single value for single-value
  fields, or None if the field is not set.
 
@@ -244,7 +304,8 @@ Returns bool: True if the protocol is present, False otherwise.
 ### incref(session)
 
 Increment the reference count of a session. Use when storing a session handle for later use
-outside of the callback (e.g., async operations). Must call decref when done.
+outside of the callback (e.g., an arkime_http request). Must call decref when done.
+When called from a pre save callback the save waits for the decref.
 
 * session: The session object from the classifyCb or parserCb.
 
@@ -413,6 +474,56 @@ Register an IP protocol packet callback. Called for packets of the given IP prot
 
 * type: The IP protocol number to register for (e.g., 6=TCP, 17=UDP, 47=GRE, 132=SCTP).
 * ipCb: The callback to call for packets of the given protocol.
+
+# Python Arkime Http Module
+
+The Python Arkime Http module makes async HTTP requests, such as asking another service about a session.
+The API is very unpythonic and treats the server as a opaque object that needs to be passed around.
+Added in 7.0.
+
+## Callbacks
+
+### httpResponseCb(code, data)
+
+Response callback for arkime_http.request(). Called once on the packet thread that made the
+request, when the whole response has been received or the request has failed. Added in 7.0.
+
+* code: The HTTP status code, 0 if there was no response.
+* data: The response body.
+
+## Methods
+
+### create_server(hostports, maxConnections, maxRequests)
+
+Create a server object for the urls requests will be sent to. It is assumed the same server
+will be contacted repeatedly, so create it once at startup and reuse it for every request.
+
+* hostports: Comma separated list of base urls (e.g., "http://localhost:8080").
+* maxConnections: Maximum number of connections to the server.
+* maxRequests: Maximum number of outstanding requests, more than this are dropped.
+
+Returns ArkimeHttpServer: The server object for request() and free_server().
+
+### free_server(server)
+
+Free a server object that is no longer needed. Don't use it afterwards.
+
+* server: The server object from create_server().
+
+### request(server, method, path, data, responseCb)
+
+Send a request to the server without waiting for the response. The responseCb is called later
+on the same packet thread. To use a session in the responseCb call arkime_session.incref()
+before the request and arkime_session.decref() in the responseCb.
+
+* server: The server object from create_server().
+* method: The HTTP method (e.g., "GET", "POST").
+* path: The full path and query string, already encoded.
+* data: The request body, None or "" for no body.
+* responseCb: The callback function with signature (code, data) -> None.
+
+Returns bool: True if the request was queued. False if it was dropped and responseCb will never
+ be called, which happens when the server has too many outstanding requests.
 ## Example
 
 Create a <code>/opt/arkime/parsers/example.py</code> file with the following content:

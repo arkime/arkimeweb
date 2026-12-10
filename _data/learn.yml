@@ -82,6 +82,7 @@
     - url: /udr7
     - url: /break-tls-poc
     - url: /python
+    - url: /lua
     - url: /sanitize
     - url: /otherfpc
     - url: /articles

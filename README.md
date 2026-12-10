@@ -14,6 +14,7 @@ argument.
 | Script | Page | What it does |
 | ------ | ---- | ------------ |
 | `gen_python_md.pl` | `/python` | Regenerates the page from `capture/parsers/stubs`. |
+| `gen_lua_md.pl` | `/lua` | Regenerates the page from `capture/plugins/lua/README.md`. |
 | `check_protocols_md.py` | `/protocols` | Reports where the page and the source disagree. Does not rewrite the page. |
 
 Worth running after each Arkime release:
