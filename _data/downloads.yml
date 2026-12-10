@@ -1,0 +1,38 @@
+# Drives the cards on /downloads. The navbar Download menu is in _includes/navbar.html.
+# Avoid version numbers here, they go stale between releases.
+
+- group: Releases
+  items:
+    - title: Stable release
+      url: https://github.com/arkime/arkime/releases/latest
+      desc: The current release, and what almost everyone should run.
+    - title: Arkime 7 release candidate
+      url: /release-v7
+      desc: Arkime 7 is in release candidate. See what changed and how to try it without touching a production cluster.
+    - title: All releases
+      url: https://github.com/arkime/arkime/releases
+      desc: Every release, when you need a specific version.
+    - title: Nightly builds
+      url: https://github.com/arkime/arkime/releases/tag/last-commit6
+      desc: Built from the latest Arkime 6 commit. Useful for testing a fix, not for production.
+      also_url: https://github.com/arkime/arkime/releases/tag/last-commit7
+      also_text: the same for Arkime 7
+
+- group: Other ways to install
+  items:
+    - title: Docker
+      url: /docker
+      desc: One official image with every Arkime application in it, and compose examples to copy.
+      also_url: /docker-upload
+      also_text: the upload only example
+    - title: Homebrew
+      url: https://github.com/arkime/homebrew-arkime
+      desc: Install on macOS with brew.
+
+- group: Tools
+  items:
+    - title: Alkeme TUI
+      url: https://github.com/arkime/alkeme/releases/latest
+      desc: A terminal interface for searching and reading sessions without a browser.
+      also_url: /alkeme
+      also_text: what it does

@@ -56,70 +56,56 @@ title: Downloads
     <!-- navbar -->
     {%- include navbar.html -%}
 
-    <div class="primary-theme-background p-nav-lg pb-4" style="height:100vh;margin-top:-28px">
+    <div class="primary-theme-background p-nav-lg pb-5 px-4 px-lg-5" style="margin-top:-28px">
 
-      <div class="row mb-4 mt-4">
-        <div class="col-md-12">
-          <h1 class="display-3 text-center">
+      <div class="row mt-4">
+        <div class="col-lg-8 offset-lg-2 text-center">
+          <h1 class="display-4 mb-3">
             Arkime Downloads
           </h1>
+          <p class="lead text-muted mb-4">
+            Packages for RHEL, Fedora, Ubuntu, Debian, Amazon Linux, Alpine and FreeBSD,
+            most of them on both x86_64 and arm64.
+          </p>
+          <a class="btn btn-primary btn-lg px-5"
+            href="https://github.com/arkime/arkime/releases/latest">
+            <i class="fa fa-download me-2"></i>Stable Release
+          </a>
+          <p class="small text-muted mt-3 mb-0">
+            Installing for the first time? Start with the <a href="/install">installation guide</a>.
+          </p>
         </div>
       </div>
 
-      <!-- download btns -->
-      <div class="row m-4 p-4">
-        <div class="col text-center">
-          <a data-bs-toggle="tooltip"
-            title="The latest stable release of Arkime."
-            class="btn btn-outline-primary btn-lg btn-fw m-2"
-            href="https://github.com/arkime/arkime/releases/latest">
-            Stable Release
-          </a>
-          <a data-bs-toggle="tooltip"
-            title="Arkime 7 is in release candidate, read what is new and how to try it!"
-            class="btn btn-outline-danger btn-lg btn-fw m-2"
-            href="/release-v7">
-            Arkime 7 RC1
-          </a>
-          <a data-bs-toggle="tooltip"
-            title="Help us test out the latest and greatest!"
-            class="btn btn-outline-danger btn-lg btn-fw m-2"
-            href="https://github.com/arkime/arkime/releases/tag/last-commit6">
-            Latest Commit
-          </a>
-          <a data-bs-toggle="tooltip"
-            title="Need a specific version? Check out all the releases!"
-            class="btn btn-outline-info btn-lg btn-fw m-2"
-            href="https://github.com/arkime/arkime/releases">
-            All Downloads
-          </a>
-          <a data-bs-toggle="tooltip"
-            title="Use a container to install Arkime!"
-            class="btn btn-outline-info btn-lg btn-fw m-2"
-            href="/docker">
-            Docker
-          </a>
-          <a data-bs-toggle="tooltip"
-            title="Install Arkime with Homebrew!"
-            class="btn btn-outline-info btn-lg btn-fw m-2"
-            href="https://github.com/arkime/homebrew-arkime">
-            Homebrew
-          </a>
-          <a data-bs-toggle="tooltip"
-            title="A terminal user interface for Arkime!"
-            class="btn btn-outline-info btn-lg btn-fw m-2"
-            href="https://github.com/arkime/alkeme/releases/latest">
-            Alkeme TUI
-          </a>
+      {% for g in site.data.downloads %}
+      <h2 class="subsection-header">{{ g.group }}</h2>
+      <div class="row">
+        {% for item in g.items %}
+        <div class="col-md-6 col-lg-4 mb-3">
+          <div class="card h-100">
+            <div class="card-body">
+              <h3 class="h6 card-title mb-2">
+                <a href="{{ item.url }}">{{ item.title }}</a>
+              </h3>
+              <p class="card-text small text-muted mb-0">{{ item.desc }}</p>
+              {% if item.also_url %}
+              <p class="card-text small mt-2 mb-0">
+                <a href="{{ item.also_url }}">{{ item.also_text }}</a>
+              </p>
+              {% endif %}
+            </div>
+          </div>
         </div>
-      </div> <!-- /download btns -->
+        {% endfor %}
+      </div>
+      {% endfor %}
 
     </div>
 
   </div>
 
   <!-- footer -->
-  <div style="width: 100%;margin-top: 45px;">
+  <div style="width: 100%;">
     {%- include footer.html -%}
   </div>
 </body>
