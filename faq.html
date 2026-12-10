@@ -1150,7 +1150,7 @@ Environment=NO_PROXY=127.0.0.1,localhost,ESHOSTS,OTHERVIEWERHOSTS,WISEHOST
 
       <div class="alert alert-warning">
         <span class="fa fa-exclamation-triangle"></span>
-        <strong>Arkime 7 RC1 is a release candidate.</strong>
+        <strong>Arkime 7 RC2 is a release candidate.</strong>
         Please try it out, but don't use it for important data yet, and expect possible breaking changes before the final 7.0 release.
       </div>
 
@@ -1168,12 +1168,23 @@ Environment=NO_PROXY=127.0.0.1,localhost,ESHOSTS,OTHERVIEWERHOSTS,WISEHOST
         </ol>
       </div>
 
+      <div class="alert alert-info mt-3">
+        <strong>Upgrading a bit at a time?</strong>
+        You can run a mix of Arkime 6 and Arkime 7 nodes in one cluster, as long as you leave the default <code>v6Compatible=true</code> and keep your existing database settings instead of switching to the new <code>dbUrl</code> ones.
+        Some of the newer protocols and sessions captured by Arkime 7 may not show up correctly in an Arkime 6 viewer.
+      </div>
+
       <h5 class="mt-3">Authentication and access</h5>
       <ul>
         <li class="mb-2"><strong>Set <a href="/settings#authMode">authMode</a>.</strong> The <code>userNameHeader</code> setting no longer picks the auth mode, and without <code>authMode</code> defaults to digest. Header auth needs <code>authMode=header</code>.</li>
-        <li class="mb-2"><strong>The dbAdmin role replaces the <code>esAdminUsers</code> setting.</strong> Grant it with <code>db.pl &lt;host:port&gt; users-update '&lt;userId glob&gt;' --addRole dbAdmin</code>, and pair it with arkimeUser, which the viewer needs for any access.</li>
+        <li class="mb-2"><strong>The dbAdmin role replaces the <code>esAdminUsers</code> setting.</strong> Grant it in the UI on the Users page, or with <code>db.pl &lt;host:port&gt; users-update '&lt;userId glob&gt;' --addRole dbAdmin</code>, and pair it with arkimeUser, which the viewer needs for any access.</li>
         <li class="mb-2">The <strong><code>userAutoCreateTmpl</code> setting is removed.</strong> Use the <a href="/settings#user-auto-create">[user-auto-create]</a> section.</li>
         <li class="mb-2">The <strong>wiseService no longer makes a random config pin code.</strong> Use <code>--webcode &lt;code&gt;</code> or each user's own TOTP code.</li>
+        <li class="mb-2"><strong>Form and oidc logins are kept in the users db.</strong> Every app with a users db now uses the <code>&lt;prefix&gt;sids_v50</code> index, so the users db account needs create_index, manage, read and write on it. Form, oidc and <code>v6Compatible=false</code> fail to start without it.</li>
+        <li class="mb-2"><strong><code>authMode=header-jwt</code> checks the JWT.</strong> JWTs that are malformed, unsigned (alg none), expired or not yet valid are refused.</li>
+        <li class="mb-2"><strong>MCP auth is stricter.</strong> <code>mcpAllowedIps</code> only limits which hosts can send the MCP username header, not JWT requests, and defaults to <code>userAuthIps</code> with a header authMode. With <code>mcpAuthMode=jwt,header</code> a Bearer token that fails to verify is refused instead of falling back to the username header.</li>
+        <li class="mb-2"><strong>superAdmins get their permissions only from their own user record</strong>, not their roles. Anything unset uses the defaults.</li>
+        <li class="mb-2"><strong>The shortcut name <code>internal</code> is reserved.</strong> It now means your networks, only an admin can set it, and the built-in dashboards use <code>$internal</code> for internal hosts. An existing ip shortcut named internal is used as is, so rename it before upgrading if it isn't your networks.</li>
       </ul>
 
       <h5 class="mt-3">Data and storage</h5>
@@ -1183,6 +1194,7 @@ Environment=NO_PROXY=127.0.0.1,localhost,ESHOSTS,OTHERVIEWERHOSTS,WISEHOST
         <li class="mb-2"><strong>Old indices are no longer read.</strong> sessions2 from before Moloch 3. </li>
         <li class="mb-2"><strong>Parliament no longer imports pre Arkime 5 parliament.json files.</strong> Upgrade with Arkime 6.x first</li>
         <li class="mb-2"><strong><code>simpleDEKEncoding</code> is removed.</strong> The DEK is always encrypted with aes-256-gcm.</li>
+        <li class="mb-2"><strong>DNS names are saved as UTF-8.</strong> DNS, mDNS and LLMNR names that are valid UTF-8 are saved as is (<code>andy’s macbook pro</code>) instead of escaped, so a search for the escaped form won't match new sessions. Invalid and invisible characters are still escaped.</li>
       </ul>
 
       <h5 class="mt-3">Capture</h5>
@@ -1191,9 +1203,12 @@ Environment=NO_PROXY=127.0.0.1,localhost,ESHOSTS,OTHERVIEWERHOSTS,WISEHOST
         <li class="mb-2"><strong><code>_flipSrcDst</code> flips the whole session.</strong> It used to swap only the ips and ports; now packets, bytes, databytes, payload8, mac, oui, dscp, ttl, tcp seq/state and zero window counts swap too.</li>
         <li class="mb-2"><strong>All parsers load by default.</strong> <a href="/settings#disableParsers">disableParsers</a> used to default to <code>arp.so</code> and now defaults to empty, so arp sessions are recorded. Set <code>disableParsers=arp.so</code> for the old behavior.</li>
         <li class="mb-2"><strong>Unknown and corrupt packets are saved by default.</strong> <a href="/settings#saveUnknownPackets">saveUnknownPackets</a> used to default to empty and now defaults to <code>all;corrupt</code>, so unknown ether, unknown ip and corrupt packets become sessions with pcap. Set <code>saveUnknownPackets=</code> for the old behavior.</li>
+        <li class="mb-2"><strong>The kernel picks the tpacketv3 fanout group id.</strong> <a href="/settings#tpacketv3ClusterId">tpacketv3ClusterId</a> used to default to <code>8005</code> and now defaults to <code>0</code>, which has the kernel pick an unused id for each interface and requires Linux 4.12 or later. Set <code>tpacketv3ClusterId=8005</code> for the old behavior.</li>
         <li class="mb-2"><strong><code>offlineFilenameRegex</code> matches .pcapng.</strong> The default used to match only .pcap and .cap.</li>
         <li class="mb-2"><strong>IP fragments are saved as they were on the wire.</strong> Capture still reassembles them to parse the datagram, but the pcap now has the fragments instead of one reassembled packet that was never sent. Session packet and byte counts include every fragment, and an Arkime 6 viewer shows the fragments without putting them back together.</li>
         <li class="mb-2"><strong><code>disableIp4Defrag</code> is removed.</strong> Fragments are always reassembled and the setting is ignored.</li>
+        <li class="mb-2"><strong>Pcap stops once a session is encrypted.</strong> The new default rule "Stop saving pcap once encrypted" saves the whole TLS, QUIC or SSH handshake and then stops saving pcap once both sides switch to encrypted data. SPI data is still saved for the whole session. If you decrypt saved pcap, <a href="/release-v7#encrypted">turn the rule off</a> in your own rules file.</li>
+        <li class="mb-2"><strong>Offline directories don't follow symlinks.</strong> <code>-R</code>, <code>--monitor</code> and <code>add-dir</code> skip symlinks, use <code>--followlinks</code> to allow them.</li>
         <li class="mb-2"><strong>Stricter settings.</strong> Booleans must be true or false (not 0, 1 or False), <code>rotateIndex</code> must be one capture accepts, <code>freeSpaceG</code> must be a number or a percentage, and the hunt and tshark limits, timeouts and ports must be numbers in range.</li>
       </ul>
 
@@ -1202,6 +1217,16 @@ Environment=NO_PROXY=127.0.0.1,localhost,ESHOSTS,OTHERVIEWERHOSTS,WISEHOST
         <li class="mb-2"><strong>The s3 writer finds credentials like the readers.</strong> s3AccessKeyId, then AWS_ACCESS_KEY_ID, ~/.aws credentials/config (--profile), EKS, ECS and finally instance metadata, so a host with an instance role and AWS env variables or ~/.aws files now uses those. s3UseECSEnv is no longer needed.</li>
         <li class="mb-2"><strong><code>awsUseTokenForMetadata</code> defaults to true.</strong> The s3/sqs readers use IMDSv2 like the writer (s3UseTokenForMetadata still works); set it to false on hosts without IMDSv2.</li>
         <li class="mb-2"><strong><code>s3UseHttp</code> applies to the s3/sqs readers</strong> when s3Host is set, they always used https before.</li>
+      </ul>
+
+      <h5 class="mt-3">Viewer, WISE, Cont3xt and Parliament</h5>
+      <ul>
+        <li class="mb-2"><strong>Connection graphs use the newest sessions.</strong> SPI Graph connections, the dashboard widgets and arkime_connections use the newest matching sessions instead of the oldest, so a long time range shows recent traffic.</li>
+        <li class="mb-2"><strong>WISE views written in pug are limited.</strong> They may only use simple tags, text, <code>if</code> tests on session fields and <code>+arrayList</code>; other views are skipped with a warning. <code>require:</code>/<code>title:</code>/<code>fields:</code> views are unaffected.</li>
+        <li class="mb-2">The <strong>wiseproxy WISE source is removed.</strong> Point <code>wiseURL</code> at WISE directly.</li>
+        <li class="mb-2"><strong>Cont3xt limits user supplied hosts.</strong> Users can only set their own Threatstream host or SourceIP.io endpoint if it is in that section's <code>allowedHosts</code> or <code>allowedEndpoints</code>, which default to the configured one.</li>
+        <li class="mb-2"><strong>Cont3xt [VirusTotal] and [IPQualityScore] settings apply to all of their integrations:</strong> disabled, viewRoles, locked, cachePolicy and cacheTimeout.</li>
+        <li class="mb-2"><strong>Parliament no longer follows redirects</strong> when polling a cluster, set each cluster's url to its final address.</li>
       </ul>
       <h4>Instructions</h4>
       <ul>

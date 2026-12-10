@@ -78,6 +78,7 @@ title: V7!
               <a href="#databases" class="no-decoration">Choose Your Database (Experimental)</a>,
               <a href="#pcapng" class="no-decoration">PCAPNG</a>,
               <a href="#rules" class="no-decoration">Expression Rules</a>,
+              <a href="#encrypted" class="no-decoration">Encrypted Traffic</a>,
               <a href="#capture" class="no-decoration">Capture</a>,
               <a href="#viewer" class="no-decoration">Viewer</a>,
               <a href="#multiviewer" class="no-decoration">Multi Viewer</a>,
@@ -90,27 +91,33 @@ title: V7!
 
             <div class="alert alert-warning lead text-center mt-4">
               <span class="fa fa-exclamation-triangle me-1"></span>
-              <strong>This is Arkime 7 RC1, a release candidate.</strong>
+              <strong>This is Arkime 7 RC2, a release candidate.</strong>
               Please try it out, but don't use it for important data yet, and expect possible breaking changes before the final 7.0 release.
             </div>
 
             <p class="text-center mt-4">
               <a role="button"
                 class="btn btn-lg btn-primary no-decoration"
-                href="https://github.com/arkime/arkime/releases/tag/v7.0.0-rc1">
-                🚀 Download Arkime 7.0.0-rc1 now! 🚀
+                href="https://github.com/arkime/arkime/releases/tag/v7.0.0-rc2">
+                🚀 Download Arkime 7.0.0-rc2 now! 🚀
+              </a>
+              <a role="button"
+                class="btn btn-lg btn-outline-primary no-decoration ms-2"
+                href="https://demo7.arkime.com/">
+                Try the Arkime 7 demo
               </a>
             </p>
 
             <h3>Arkime 7 is our biggest release ever!</h3>
             <ul>
-              <li><strong>56 built-in dashboards</strong> ready the moment you upgrade, one for nearly every protocol, built from more than 25 widget types you can mix into your own</li>
+              <li><strong>69 built-in dashboards</strong> ready the moment you upgrade, one for nearly every protocol plus hunting and network health, built from more than 30 widget types you can mix into your own</li>
               <li><strong>Wireshark style dissection inside Arkime</strong>: the new Shark tab runs tshark on any session, right next to the details and packets</li>
               <li><strong>Featherprint</strong> passively fingerprints every device on your network and alerts when something new shows up or changes</li>
               <li><strong>No OpenSearch/Elasticsearch required</strong> (experimental): keep sessions in ClickHouse and everything else in Postgres or SQLite, or mix and match</li>
               <li><strong>Share everything</strong>: column, info field and SPI View layouts, graphs and dashboards can all be shared with users and roles</li>
               <li><strong>Rules that read like searches</strong>: capture rules can use full search expressions with math and functions, and the old fields rules run up to 2x faster</li>
-              <li><strong>55 new capture fields</strong>, a Zeek style log writer, AF_XDP capture, per protocol timeouts and multiple GeoIP vendors</li>
+              <li><strong>135 new capture fields and more than 15 new protocols</strong>, including OT, RTP, iSCSI and L2TP, plus a Zeek style log writer, AF_XDP capture, per protocol timeouts and multiple GeoIP vendors</li>
+              <li><strong>Smarter about encrypted traffic</strong>: see who is using a post-quantum key exchange, and stop saving pcap the moment a session goes encrypted instead of guessing a packet count</li>
               <li><strong>A fresh look</strong> across all four apps, with ten built in themes plus your own custom theme that follows you everywhere</li>
               <li><strong>Real PCAPNG</strong>: read, write and download multiple interfaces and link types</li>
               <li><strong>MISP</strong> for WISE and Cont3xt, mTLS everywhere, a View Config page, update checks, Pushover alerts, a CycloneDX SBOM and more</li>
@@ -140,12 +147,23 @@ title: V7!
               </ol>
             </div>
 
+            <div class="alert alert-info mt-3">
+              <strong>Upgrading a bit at a time?</strong>
+              You can run a mix of Arkime 6 and Arkime 7 nodes in one cluster, as long as you leave the default <code>v6Compatible=true</code> and keep your existing database settings instead of switching to the new <code>dbUrl</code> ones.
+              Some of the newer protocols and sessions captured by Arkime 7 may not show up correctly in an Arkime 6 viewer.
+            </div>
+
             <h5 class="mt-4">Authentication and access</h5>
             <ul>
               <li class="mb-2"><strong>Set <a href="settings#authMode">authMode</a>.</strong> The <code>userNameHeader</code> setting no longer picks the auth mode, and without <code>authMode</code> defaults to digest. Header auth needs <code>authMode=header</code>.</li>
-              <li class="mb-2"><strong>The dbAdmin role replaces the <code>esAdminUsers</code> setting.</strong> Grant it with <code>db.pl &lt;host:port&gt; users-update '&lt;userId glob&gt;' --addRole dbAdmin</code>, and pair it with arkimeUser, which the viewer needs for any access.</li>
+              <li class="mb-2"><strong>The dbAdmin role replaces the <code>esAdminUsers</code> setting.</strong> Grant it in the UI on the Users page, or with <code>db.pl &lt;host:port&gt; users-update '&lt;userId glob&gt;' --addRole dbAdmin</code>, and pair it with arkimeUser, which the viewer needs for any access.</li>
               <li class="mb-2">The <strong><code>userAutoCreateTmpl</code> setting is removed.</strong> Use the <a href="settings#user-auto-create">[user-auto-create]</a> section.</li>
               <li class="mb-2">The <strong>wiseService no longer makes a random config pin code.</strong> Use <code>--webcode &lt;code&gt;</code> or each user's own TOTP code.</li>
+              <li class="mb-2"><strong>Form and oidc logins are kept in the users db.</strong> Every app with a users db now uses the <code>&lt;prefix&gt;sids_v50</code> index, so the users db account needs create_index, manage, read and write on it. Form, oidc and <code>v6Compatible=false</code> fail to start without it.</li>
+              <li class="mb-2"><strong><code>authMode=header-jwt</code> checks the JWT.</strong> JWTs that are malformed, unsigned (alg none), expired or not yet valid are refused.</li>
+              <li class="mb-2"><strong>MCP auth is stricter.</strong> <code>mcpAllowedIps</code> only limits which hosts can send the MCP username header, not JWT requests, and defaults to <code>userAuthIps</code> with a header authMode. With <code>mcpAuthMode=jwt,header</code> a Bearer token that fails to verify is refused instead of falling back to the username header.</li>
+              <li class="mb-2"><strong>superAdmins get their permissions only from their own user record</strong>, not their roles. Anything unset uses the defaults.</li>
+              <li class="mb-2"><strong>The shortcut name <code>internal</code> is reserved.</strong> It now means your networks, only an admin can set it, and the built-in dashboards use <code>$internal</code> for internal hosts. An existing ip shortcut named internal is used as is, so rename it before upgrading if it isn't your networks.</li>
             </ul>
 
             <h5 class="mt-4">Data and storage</h5>
@@ -155,6 +173,7 @@ title: V7!
               <li class="mb-2"><strong>Old indices are no longer read.</strong> sessions2 from before Moloch 3. </li>
               <li class="mb-2"><strong>Parliament no longer imports pre Arkime 5 parliament.json files.</strong> Upgrade with Arkime 6.x first</li>
               <li class="mb-2"><strong><code>simpleDEKEncoding</code> is removed.</strong> The DEK is always encrypted with aes-256-gcm.</li>
+              <li class="mb-2"><strong>DNS names are saved as UTF-8.</strong> DNS, mDNS and LLMNR names that are valid UTF-8 are saved as is (<code>andy’s macbook pro</code>) instead of escaped, so a search for the escaped form won't match new sessions. Invalid and invisible characters are still escaped.</li>
             </ul>
 
             <h5 class="mt-4">Capture</h5>
@@ -167,6 +186,8 @@ title: V7!
               <li class="mb-2"><strong><code>offlineFilenameRegex</code> matches .pcapng.</strong> The default used to match only .pcap and .cap.</li>
               <li class="mb-2"><strong>IP fragments are saved as they were on the wire.</strong> Capture still reassembles them to parse the datagram, but the pcap now has the fragments instead of one reassembled packet that was never sent. Session packet and byte counts include every fragment, and an Arkime 6 viewer shows the fragments without putting them back together.</li>
               <li class="mb-2"><strong><code>disableIp4Defrag</code> is removed.</strong> Fragments are always reassembled and the setting is ignored.</li>
+              <li class="mb-2"><strong>Pcap stops once a session is encrypted.</strong> The new default rule "Stop saving pcap once encrypted" saves the whole TLS, QUIC or SSH handshake and then stops saving pcap once both sides switch to encrypted data. SPI data is still saved for the whole session. If you decrypt saved pcap, <a href="#encrypted">turn the rule off</a> in your own rules file.</li>
+              <li class="mb-2"><strong>Offline directories don't follow symlinks.</strong> <code>-R</code>, <code>--monitor</code> and <code>add-dir</code> skip symlinks, use <code>--followlinks</code> to allow them.</li>
               <li class="mb-2"><strong>Stricter settings.</strong> Booleans must be true or false (not 0, 1 or False), <code>rotateIndex</code> must be one capture accepts, <code>freeSpaceG</code> must be a number or a percentage, and the hunt and tshark limits, timeouts and ports must be numbers in range.</li>
             </ul>
 
@@ -177,9 +198,19 @@ title: V7!
               <li class="mb-2"><strong><code>s3UseHttp</code> applies to the s3/sqs readers</strong> when s3Host is set, they always used https before.</li>
             </ul>
 
+            <h5 class="mt-4">Viewer, WISE, Cont3xt and Parliament</h5>
+            <ul>
+              <li class="mb-2"><strong>Connection graphs use the newest sessions.</strong> SPI Graph connections, the dashboard widgets and arkime_connections use the newest matching sessions instead of the oldest, so a long time range shows recent traffic.</li>
+              <li class="mb-2"><strong>WISE views written in pug are limited.</strong> They may only use simple tags, text, <code>if</code> tests on session fields and <code>+arrayList</code>; other views are skipped with a warning. <code>require:</code>/<code>title:</code>/<code>fields:</code> views are unaffected.</li>
+              <li class="mb-2">The <strong>wiseproxy WISE source is removed.</strong> Point <code>wiseURL</code> at WISE directly.</li>
+              <li class="mb-2"><strong>Cont3xt limits user supplied hosts.</strong> Users can only set their own Threatstream host or SourceIP.io endpoint if it is in that section's <code>allowedHosts</code> or <code>allowedEndpoints</code>, which default to the configured one.</li>
+              <li class="mb-2"><strong>Cont3xt [VirusTotal] and [IPQualityScore] settings apply to all of their integrations:</strong> disabled, viewRoles, locked, cachePolicy and cacheTimeout.</li>
+              <li class="mb-2"><strong>Parliament no longer follows redirects</strong> when polling a cluster, set each cluster's url to its final address.</li>
+            </ul>
+
             <p class="lead lead-lg text-center mt-4 pt-4">
-              <a href="https://github.com/arkime/arkime/releases/tag/v7.0.0-rc1" class="no-decoration">
-                View a detailed list of all the changes and download Arkime 7.0.0-rc1 now!
+              <a href="https://github.com/arkime/arkime/releases/tag/v7.0.0-rc2" class="no-decoration">
+                View a detailed list of all the changes and download Arkime 7.0.0-rc2 now!
               </a>
             </p>
             <div class="text-center black-arkime">
@@ -201,12 +232,17 @@ title: V7!
               onclick="copyLink(this, 'release-v7')">
             </span>
           </h1>
-          The Arkime tab is now a full dashboard builder, and Arkime 7 ships with <strong>56 built-in dashboards</strong>, up from none in Arkime 6.
+          The Arkime tab is now a full dashboard builder, and Arkime 7 ships with <strong>69 built-in dashboards</strong>, up from none in Arkime 6.
           There is an Overview and a Connections dashboard, one for nearly every protocol from ADB to WebSocket, and Analysis dashboards for Certificates, Databases, Files, Hosts, Multicast, OT, Routing, Security, Software and Tunnels.
+          New in RC2 are Perimeter, Lateral Movement, Anomalies, Remote Access, Top Talkers, Network Health, Network Management, Capture Quality, Post-Quantum, Storage, RTP, ICMP and MISP.
+          Only the dashboards you have data for show up in the menu, the rest are one click away.
           The <a href="settings#suricata">suricata</a> and <a href="settings#zeekintel">zeekintel</a> plugins each add their own, and the <a href="settings#ja4plus">JA4+</a> plugin comes with one too.
           <br><br>
-          Dashboards are made from more than 25 widget types: timelines, area, bar, combo, scatter, pie, treemap, sankey, mosaic, waffle, matrix, heatmap, time of day, tag cloud, maps, gauges, metrics with trend lines, connection graphs and trees, session lists, Markdown notes and more.
-          Filter controls and <code>${variables}</code> let one dashboard answer many questions, widgets can compare to the day or week before, show percentiles, and turn amber or red at warning and critical levels.
+          Dashboards are made from more than 30 widget types: timelines, area, bar, combo, scatter, box plot, pie, treemap, icicle, sankey, mosaic, waffle, matrix, heatmap, time of day, tag cloud, maps, flow maps, gauges, metrics with trend lines, connection graphs, circles and trees, conversations, session lists, Markdown notes and more.
+          The Movers widget shows what changed the most, or is brand new or gone, compared to an hour, day, week or four weeks ago.
+          Filter controls and <code>${variables}</code> let one dashboard answer many questions, widgets can compare to an earlier time range, show percentiles, and turn amber or red at warning and critical levels.
+          Timelines can carry annotations, a note that marks a time or a search that marks the times with matching sessions.
+          The new <code>$internal</code> shortcut tells the built-in dashboards which hosts are yours, private address space until an admin sets it.
           <br><br>
           Dashboards can be organized into folders, shared with users and roles, set as your default, opened by url, refreshed on a timer and saved as a PDF, and every widget can be downloaded as a PNG, or as a CSV for tables.
           Drop your own exported dashboards into <code>/opt/arkime/etc/dashboards</code> (<a href="settings#dashboardsDir">dashboardsDir</a>) and they show up for everyone, no restart needed, and <a href="settings#dashboardMaxQueryDays">dashboardMaxQueryDays</a> limits how much time a dashboard may search.
@@ -243,7 +279,9 @@ title: V7!
           Session detail is now three tabs, Details, Packets and the new Shark tab, which runs tshark on the session and shows the packet list, the full protocol tree and the bytes side by side.
           Filter packets, color them by protocol, expand or collapse the tree, and jump between matches.
           Session detail also gained find in content, and the <a href="settings#sessionDetailTab">Session Detail Tab</a> setting picks which tab opens first.
-          Requires tshark 4.6.4 or later, see <a href="settings#tsharkPath">tsharkPath</a>.
+          Every open session has its own Shark tab, so you can have several open at once.
+          Needs tshark 4.4.19 or later on 4.4, or 4.6.4 or later on 4.6, see <a href="settings#tsharkPath">tsharkPath</a>.
+          The docker image comes with Arkime's own tshark 5.0.0 build, and the Help page's new Credits section tells admins which tshark is in use.
         </div>
       </div>
 
@@ -369,6 +407,31 @@ dbUrl=postgres://arkime:password@pg.example.com/arkime</code></pre>
       <hr>
       <div class="row d-flex align-items-start">
         <div class="col-lg-8 col-md-8 lead text-justify">
+          <h1 class="display-4 mb-3 dark-primary-theme-text hash-link-offset" id="encrypted">
+            Encrypted Traffic
+            <span class="fa fa-link small copy-link cursor-copy"
+              onclick="copyLink(this, 'release-v7')">
+            </span>
+          </h1>
+          Arkime 7 gets a lot smarter about encrypted traffic.
+          <ul>
+            <li><strong>Stop saving pcap once encrypted.</strong> No more guessing a packet count. The new <code>encrypted</code> field is set to tls, quic or ssh once both sides of the handshake have switched to encrypted data, and a new default rule uses it to save the whole handshake, however many packets it takes, and then stop saving pcap. SPI data is still saved for the whole session</li>
+            <li><strong>Post-quantum visibility.</strong> The new <code>crypto.kex</code> field says whether a TLS, QUIC, SSH or IKE key exchange is classical, hybrid or pqc, and <code>crypto.kex.offer</code> says what the client offered. The Post-Quantum dashboard shows the share of each, the servers that chose classical though the client offered post-quantum, and the clients that only offer classical</li>
+            <li><strong>STARTTLS everywhere.</strong> IMAP, POP3, FTP, IRC, NNTP, XMPP, PostgreSQL, RDP, MSSQL and Diameter sessions that switch to TLS now get the tls fields, JA4 and certificate, as SMTP, MySQL and LDAP already did, and are tagged like <code>smtp:starttls</code></li>
+            <li><strong>More QUIC.</strong> More QUIC versions are decrypted for the host and JA4, and QUIC sessions get <code>tls.group</code>, <code>tls.version</code>, <code>tls.cipher</code> and <code>tls.ja3s</code> from the server's hello</li>
+            <li><code>tls.group</code> names ML-KEM and the older curves instead of showing hex, and <code>tls.group.src</code> has the groups the client offered</li>
+          </ul>
+          If you decrypt saved pcap, for example with key logs, turn the default rule off in your own rules file such as <code>/opt/arkime/etc/local.rules.yml</code>, see <a href="rulesformat">Rules Format</a>:
+<pre class="mt-3"><code>version: 1
+rules:
+  - name: "Stop saving pcap once encrypted"
+    disabled: true</code></pre>
+        </div>
+      </div>
+
+      <hr>
+      <div class="row d-flex align-items-start">
+        <div class="col-lg-8 col-md-8 lead text-justify">
           <h1 class="display-4 mb-3 dark-primary-theme-text hash-link-offset" id="capture">
             Capture
             <span class="fa fa-link small copy-link cursor-copy"
@@ -376,8 +439,12 @@ dbUrl=postgres://arkime:password@pg.example.com/arkime</code></pre>
             </span>
           </h1>
           <ul>
-            <li><strong>55 new fields</strong>, including TLS ALPN, groups and alerts, certificate SHA256, key length and signature algorithm, the SSH key exchange, host key, cipher and MAC, NTLM computer and domain names, HTTP body lengths, Kerberos message types, LDAP operations and results, SOCKS status and bound address, and the full NTP header</li>
+            <li><strong>More than 15 new protocols</strong>: OT with COTP, IEC 60870-5-104, PROFINET, BSAP, HART-IP and MMS, the protocol of IEC 61850 and ICCP/TASE.2; RTP with each stream's loss, jitter and estimated MOS; iSCSI, ONC RPC, NNTP and L2TP</li>
+            <li><strong>135 new fields</strong>, including TLS ALPN, groups and alerts, certificate SHA256, key length and signature algorithm, the SSH key exchange, host key, cipher and MAC, NTLM computer and domain names, HTTP body lengths, Kerberos message types, LDAP operations and results, SOCKS status and bound address, and the full NTP header</li>
             <li>SMB session setup responses are decoded so the NTLM challenge is seen, SIP is classified on every request method, and sessions carried in AH, ERSPAN, UDP encapsulated ESP and TCAP are tagged</li>
+            <li>L2TPv2 tunnels are decapsulated, and IP fragments inside VXLAN, GENEVE, GTP-U, L2TP and PPPoE are put back together so the sessions inside are parsed</li>
+            <li>Parsers keep going after one malformed message instead of losing the rest of the session, TCP sessions picked up mid-stream with no SYN are parsed when possible, and data sent with a SYN, such as TCP Fast Open, is parsed</li>
+            <li>NFS saves the version, procedure and file names, MS SQL (TDS) saves the version, encryption and instance, DHCPv6 saves leased addresses and delegated prefixes, and the new <code>tcpflags.srcZero</code> and <code>tcpflags.dstZero</code> count zero window packets</li>
             <li>New <a href="settings#zeeklog">zeeklog</a> plugin writes Zeek style conn, dns, http, ssl, x509, files and more log files from the sessions Arkime sees</li>
             <li>New xdp <a href="settings#pcapReadMethod">pcapReadMethod</a> reads packets with AF_XDP sockets, one socket and thread per nic receive queue, see <a href="settings#reader-xdp">xdp settings</a></li>
             <li>The new <a href="settings#protocol-settings">[protocol-settings]</a> section sets the idle, save, closing, packet and stream limits per protocol, eg <code>tcp=idle:600;closing:5</code></li>
@@ -385,7 +452,7 @@ dbUrl=postgres://arkime:password@pg.example.com/arkime</code></pre>
             <li><a href="settings#rulesFiles">rulesFiles</a> can be directories that are watched for new and removed files, and a <code>default.rules.yml</code> is now installed and kept up to date for you</li>
             <li>Writes sessions directly to ClickHouse and the cluster data to Postgres, see <a href="#databases">Choose Your Database</a></li>
             <li>Faster session hash lookups and <a href="settings#dedup">dedup</a>, and session and dedup hashing now use a random key so traffic can't be crafted to overload one packet thread</li>
-            <li>IP fragments are saved to pcap exactly as captured, so an exported session matches what was on the wire, and IPv6 fragments are now reassembled too. Like hosts, the ip header comes from the first fragment and datagrams whose fragments conflict are dropped</li>
+            <li>IP fragments are saved to pcap exactly as captured, so an exported session matches what was on the wire, and IPv6 fragments are now reassembled too. Like hosts, the ip header comes from the first fragment, and fragments that overlap are reassembled the way Wireshark does</li>
             <li>Reading pcap files with <a href="settings#dedup">dedup</a> on goes by packet time, so packets sent again later in a file are no longer dropped as duplicates</li>
             <li>A new <code>perf-stats</code> command socket command dumps queue depths, hash usage and outstanding requests for performance debugging</li>
             <li>The <a href="settings#writer-s3">s3 writer</a> and <a href="settings#reader-scheme-s3">s3/sqs readers</a> support EKS IRSA and Pod Identity credentials, so EKS pods no longer need instance metadata access</li>
@@ -405,13 +472,17 @@ dbUrl=postgres://arkime:password@pg.example.com/arkime</code></pre>
             </span>
           </h1>
           <ul>
-            <li>SPI Graph gained bar, area, combo, scatter, matrix, matrix heatmap, mosaic, waffle, tag cloud, time of day and connection tree graphs, and Connections is now an SPI Graph graph type</li>
+            <li>SPI Graph gained bar, area, combo, scatter, box plot, matrix, matrix heatmap, mosaic, waffle, icicle, tag cloud, time of day, Movers, flow map, connection circle and connection tree graphs, and Connections is now an SPI Graph graph type</li>
             <li>SPI Graph has a settings dialog with every option a dashboard widget has: metrics and aggregations, percentiles, warning and critical levels, bucket ranges, sort and refresh</li>
             <li>Saved graphs: save, share and load an SPI Graph graph, add it to a dashboard as a widget, or save any dashboard widget as a graph</li>
             <li>New Admin menu for Users, Roles, Banner and ES Admin, which moved to <code>/esadmin</code> and now needs the dbAdmin role</li>
             <li>Admins can set a banner for each app, with an optional expiry</li>
             <li>A prettier Stats page with resource meters and a capture centric node dashboard</li>
-            <li>The Arkime and Sessions tabs now typically load more than twice as fast</li>
+            <li>A new search on the Sessions page is 2 to 4 times faster, dashboards load 2 to 7 times faster, and refreshing, paging or re-sorting reuses the graph and map</li>
+            <li>Field names, field help and session detail views are shown in your language, and field names are consistent everywhere: SMB Filename, Email Sender, DNS IP GEO</li>
+            <li>New <code>ip.srcdst</code> field searches just a session's source or destination IP, non-IP sessions show their ethertype name such as arp or lldp, and search expressions accept non ASCII values and number ranges in lists</li>
+            <li>The footer shows the longest query time of the last search, click it to see each query's time</li>
+            <li>New <code>disableCron</code> user permission hides Periodic Queries from a user and stops theirs from running</li>
             <li>Faster charts: the timeline uses uPlot and the world map uses D3</li>
             <li>The time controls now live in the search row, and help notes and per page tips replace the welcome message</li>
             <li>New <a href="settings#startPage">Start Page</a> and <a href="settings#sessionDetailTab">Session Detail Tab</a> settings pick where the viewer opens and which session detail tab shows first</li>
@@ -496,6 +567,7 @@ sessionsDbUrl=clickhouse://arkime:password@ch.example.com:8123</code></pre>
             <li>Parliament and its issues are stored in the users database, which can now be Postgres or SQLite as well as OpenSearch/Elasticsearch</li>
             <li>Clusters without OpenSearch/Elasticsearch show their ClickHouse, Postgres or SQLite health</li>
             <li>Issue names and messages are shown in your chosen language, and the Issues page searches and sorts on the translated text</li>
+            <li>Sturdier polling: a slow or misbehaving cluster can no longer stall Parliament, duplicate alerts for the same issue are gone, and cluster urls are only shown to parliamentAdmins</li>
             <li>New Pushover notifier with priorities, including emergency alerts that repeat until acknowledged, sounds, devices and optional end-to-end encryption</li>
           </ul>
         </div>
@@ -512,6 +584,7 @@ sessionsDbUrl=clickhouse://arkime:password@ch.example.com:8123</code></pre>
           </h1>
           <ul>
             <li>New <a href="settings#cont3xt-misp">MISP integration</a>, with multiple <code>[misp:&lt;name&gt;]</code> instances</li>
+            <li>New VPNDetection integration that flags VPN, Tor exit, privacy relay and proxy IPs</li>
             <li>New SourceIP.io integration that shows who operates an IP and how they use it, its ASN origins with RPKI status and registry allocation</li>
             <li>A redesigned integrations settings tab, and integration secrets are always masked</li>
             <li>The urlapi, elasticsearch, arkime, misp, csv and json integrations can verify servers with a private CA and present a client certificate (mTLS), see <a href="settings#cont3xt-integration-common">the common integration settings</a></li>
@@ -532,6 +605,8 @@ sessionsDbUrl=clickhouse://arkime:password@ch.example.com:8123</code></pre>
           <ul>
             <li>All four apps have a new look built on Vuetify, with ten built in themes plus a shareable custom theme, and your choice follows you between the apps</li>
             <li>Icons switched to Material Design Icons</li>
+            <li>Many security fixes and lots of hardening across capture, viewer, Cont3xt, Parliament and WISE, including a security review of authentication and user management: viewer to viewer tokens are signed, changing a password logs out your other sessions, a cookie from one app is no longer accepted by another, and role assigners and usersAdmins can't change users with admin roles they don't have. Once every node runs Arkime 7, set <code>v6Compatible=false</code> to refuse the older tokens and cookies</li>
+            <li><code>authHeaderJwtVerify=true</code> also verifies <code>authMode=header-jwt</code> signatures, and custom and WISE session views can no longer run code in the viewer</li>
             <li>A new admin only View Config page in every app, controlled by <a href="settings#viewConfigMode">viewConfigMode</a>, shows the config it is really running with, including command line overrides and environment settings</li>
             <li>A "newer release available" check in every app's version menu, controlled by <a href="settings#checkForUpdates">checkForUpdates</a>, which only ever sends the major version</li>
             <li>Releases include a CycloneDX SBOM, and there are new Alpine 3.24, Amazon Linux 2027 and Fedora 45 packages</li>
