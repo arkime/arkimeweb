@@ -35,6 +35,17 @@ Simple lua integration, currently experimental.  It supports (with more coming a
 * All interpreters load the same lua files configured by `luaFiles`
 * A lua file that fails to load is logged and skipped, capture keeps running
 * If any script registers a packet callback, each reader thread also gets its own lua interpreter that loads the same lua files, since packets haven't been assigned to a packet thread yet. In those interpreters only the packet callbacks are used, the other register functions do nothing.
+* The register functions, ArkimeSession.http_on, ArkimePacket.set_ethernet_cb/set_ip_cb and Arkime.field_define can only be called while a script is loading. Since 7.0 calling them from a callback is an error.
+
+# Upgrading scripts from 6.x
+
+* Callback directions, the ArkimeSession.HTTP constants and session.srcPort / session.dstPort are integers instead of floats, so they print as `80` and not `80.0`. Check anything that builds strings or table keys from them.
+* The register functions are an error when they are called from a callback. They used to be ignored on every thread but the first.
+* The match of a classifier has to be a string. A number is an error, it used to become an empty match that is every session.
+* A second function registered for the same classifier, with the same name, offset and match, is called too. It used to be dropped.
+* A parserFunction that fails with an error stops being called for the session. It used to be called again for the next data.
+* session:decr_outstanding() without a session:incr_outstanding() before it is an error.
+* The plugin uses the lua package of the OS, which can be a newer lua than the 5.3.6 that was built into the 6.x packages.
 
 # Example
 
@@ -248,12 +259,18 @@ Make a copy of a ArkimeData for later use, such as in a table or in a closure
 
 # ArkimeSession
 
+Since 7.0 a session is the same ArkimeSession object in every callback, so it can be compared and used as a table key.
+The object can be kept, but the session is freed after its final save. Since 7.0 using the object after that is an error, "null ArkimeSession", before 7.0 it could crash capture.
+Use session:incr_outstanding() to keep a session around while waiting for something.
+
+Registering the same function twice for the same classifier, with the same name, offset and match or the same name and port, is one classifier that calls the function once.
+
 ### ArkimeSession.register_tcp_classifier(name, offset, match, classifyFunctionName)
 
 Add a TCP classifier to match initial session packets against.
 
 * name = The human name of the classifier
-* offset = Where in the initial packet the match will be made
+* offset = Where in the initial packet the match will be made, 0 to 65535
 * match = Binary data to match, an empty string matches every session
 * classifyFunctionName = the string name of the lua function to call.  Function should implement the classifyFunction signature above
 
@@ -262,7 +279,7 @@ Add a TCP classifier to match initial session packets against.
 Add a UDP classifier to match initial session packets against.
 
 * name = The human name of the classifier
-* offset = Where in the initial packet the match will be made
+* offset = Where in the initial packet the match will be made, 0 to 65535
 * match = Binary data to match, an empty string matches every session except the ones on port 53, use register_port_classifier for those
 * classifyFunctionName = the string name of the lua function to call.  Function should implement the classifyFunction signature above.
 
@@ -372,10 +389,12 @@ Check to see if protocol has already been added session
 ### session:incr_outstanding()
 
 Tell arkime that there is an async operation happening to the session, such as waiting for a http response.
+A save callback is too late to call this, use a pre save callback or earlier.
 
 ### session:decr_outstanding()
 
-Tell arkime that an async operation for the session finished
+Tell arkime that an async operation for the session finished.
+The session may be saved and freed by this call, so make it the last thing done with the session. Using the session afterwards is an error.
 
 ### session:get(fieldExpressionOrFieldId)
 
@@ -489,7 +508,7 @@ Get a value from the packet
 
 Change a value of the packet
 
-* field = one of etherOffset, mProtocol, outerEtherOffset, outerIpOffset, outerv6, payloadLen, payloadOffset, tunnel, v6, vlan, vni
+* field = one of etherOffset, outerEtherOffset, outerIpOffset, outerv6, payloadLen, payloadOffset, tunnel, v6, vlan, vni
 * value = the integer value
 
 ### Return values

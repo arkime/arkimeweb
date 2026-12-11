@@ -19,6 +19,30 @@ Use the setting <code>disablePython=false</code> to enable Python support in Ark
 
 <strong>Currently Python support is unavailable in the AL2023, Ubuntu 22, and Debian 12 Arkime packages.</strong>
 
+## How it works
+
+* Each packet thread and each reader thread gets its own Python interpreter, and every interpreter loads the same scripts. A script's globals are per interpreter.
+* Packets/Sessions are consistently load balanced, so every callback for a session runs in the same interpreter. Packet callbacks run in the reader threads, before a packet has been assigned to a packet thread.
+* Since 7.0 each script runs as a module of its own named `arkime_script_<file name>`, for example `arkime_script_myparser` for `myparser.py`, so scripts don't share globals. A script can import one that was loaded before it by that name. `__name__` is that module name and not `"__main__"`, so the code of an `if __name__ == "__main__":` block isn't run. Before 7.0 every script ran in `__main__`, where the globals of a later script replaced the ones of an earlier script.
+* Callbacks and fields can only be registered while a script is loading. Since 7.0 calling a register function, `set_ethernet_cb`, `set_ip_cb` or `field_define` from a callback raises `RuntimeError`.
+* Registering the same function twice for the same classifier, with the same name, offset and match or the same name and port, is one classifier that calls the function once.
+* The memoryviews given to a callback are only valid until the callback returns. Since 7.0 using one that was kept, or a slice of one, raises `ValueError`. Use `bytes(data)` to keep a copy.
+* A session is only valid until its final save, and a packet until its callback returns. Use `arkime_session.incref` to keep a session while waiting for something. Python can't tell that a session or packet that was kept has been freed, using one can crash capture.
+* Since 7.0 a call with bad arguments raises `TypeError`, `ValueError` or `RuntimeError` instead of exiting capture, for example adding a string to an integer field or setting a packet offset that is outside of the packet.
+* An exception in a callback is printed and capture keeps running. A script that raises while it is loading stops there, the exception is printed and capture keeps running with what the script registered before that.
+
+## Upgrading scripts from 6.x
+
+* Scripts no longer share globals. A script that uses something another script defined has to import it, `import arkime_script_myparser` for `myparser.py`.
+* The code of an `if __name__ == "__main__":` block isn't run, `__name__` is now `arkime_script_<file name>`.
+* The register functions, `set_ethernet_cb` and `set_ip_cb` raise `RuntimeError` when they are called from a callback, as `field_define` already did.
+* A memoryview that was kept raises `ValueError` when it is used after the callback it was given to has returned. Keep `bytes(data)` instead.
+* `arkime_packet.run_ethernet_cb` and `arkime_packet.run_ip_cb` have to be given the callback's packetBytes or a slice of it, a copy raises `ValueError`.
+* `arkime_packet.set` can't change `mProtocol`, and an offset or length that is outside of the packet raises `ValueError`.
+* A function that is registered for several classifiers or callbacks is registered for each of them. 6.x only registered it the first time, so a function can now be called where it wasn't before.
+* A second function registered for the same classifier, with the same name, offset and match, is called too. It used to be dropped.
+* A classifier offset outside of 0 to 65535, or a port kind that isn't made of the PORT_ values, raises `ValueError`.
+
 # Python Arkime Module
 
 The Python Arkime module has high level methods to register callbacks for packet processing.
@@ -180,7 +204,7 @@ Register a SCTP classifier that will call the classifyCb callback for the first 
 of a session in each direction that matches the matchBytes starting at the matchOffset.
 
 * name: The short name of the classifier, used internally to identify the classifier.
-* matchOffset: The byte offset in the packet where the matchBytes should be found.
+* matchOffset: The byte offset in the packet where the matchBytes should be found, 0 to 65535.
 * matchBytes: The bytes to match in the packet, b"" matches every session.
 * classifyCb: The callback to call when the classifier matches. The which field will contain the direction AND sctp stream id. Arkime will send full messages to the callback.
 
@@ -199,7 +223,7 @@ Register a TCP classifier that will call the classifyCb callback for the first p
 of a session in each direction that matches the matchBytes starting at the matchOffset.
 
 * name: The short name of the classifier, used internally to identify the classifier.
-* matchOffset: The byte offset in the packet where the matchBytes should be found.
+* matchOffset: The byte offset in the packet where the matchBytes should be found, 0 to 65535.
 * matchBytes: The bytes to match in the packet, b"" matches every session.
 * classifyCb: The callback to call when the classifier matches.
 
@@ -209,7 +233,7 @@ Register a UDP classifier that will call the classifyCb callback for the first p
 of a session in each direction that matches the matchBytes starting at the matchOffset.
 
 * name: The short name of the classifier, used internally to identify the classifier.
-* matchOffset: The byte offset in the packet where the matchBytes should be found.
+* matchOffset: The byte offset in the packet where the matchBytes should be found, 0 to 65535.
 * matchBytes: The bytes to match in the packet, b"" matches every session except the ones
  on port 53, use register_port_classifier for those.
 * classifyCb: The callback to call when the classifier matches.
@@ -237,7 +261,7 @@ Add an integer value to a session field.
 
 * session: The session object from the classifyCb or parserCb.
 * fieldPosOrExp: The field position returned by field_define/field_get or the field expression.
-* value: The integer value to add to the session field.
+* value: The integer value to add to the session field, integer fields are 32 bit unsigned.
 
 Returns bool: True if the value was added, False if it was a duplicate or field doesn't exist.
 
@@ -305,7 +329,8 @@ Returns bool: True if the protocol is present, False otherwise.
 
 Increment the reference count of a session. Use when storing a session handle for later use
 outside of the callback (e.g., an arkime_http request). Must call decref when done.
-When called from a pre save callback the save waits for the decref.
+When called from a pre save callback the save waits for the decref. A save callback
+is too late, since 7.0 it raises RuntimeError there.
 
 * session: The session object from the classifyCb or parserCb.
 
@@ -443,12 +468,12 @@ Returns PacketRC: The result from the IP protocol handler, or UNKNOWN_IP if no h
 
 ### set(packet, field, value)
 
-Set the value of a packet field. Only certain fields can be set.
+Set the value of a packet field. Only certain fields can be set. Since 7.0 mProtocol can't
+be set, and an offset or length that is outside of the packet raises ValueError.
 
 * packet: The packet object from the packetCb.
 * field: The string field name to set.
   - etherOffset - Integer - Offset of ethernet header in packet
-  - mProtocol - Integer - The Arkime mProtocol number
   - outerEtherOffset - Integer - Offset of outer ethernet header for tunneled packets
   - outerIpOffset - Integer - Offset of outer IP header for tunneled packets
   - outerv6 - Integer - 1 if outer IP is IPv6, 0 if IPv4
