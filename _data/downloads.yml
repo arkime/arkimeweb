@@ -33,6 +33,6 @@
   items:
     - title: Alkeme TUI
       url: https://github.com/arkime/alkeme/releases/latest
-      desc: A terminal interface for searching and reading sessions without a browser.
+      desc: A terminal UI (TUI) for all of the Arkime applications, Viewer, Cont3xt, WISE and Parliament, with no browser required.
       also_url: /alkeme
       also_text: what it does
