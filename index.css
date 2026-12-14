@@ -43,6 +43,11 @@
 .screenshot-img.spiview {
   content: url('assets/spiview.png');
 }
+.screenshot-img.detections {
+  content: url('assets/detections.png');
+  width: 90%;
+  margin: 1.5rem auto 2.5rem;
+}
 
 div.demo > h1 {
   margin-top: 50px;
@@ -1076,6 +1081,9 @@ body.wiki-body.dark-theme footer.footer {
 }
 .dark-theme .screenshot-img.spiview {
   content: url('assets/spiview-dark.png');
+}
+.dark-theme .screenshot-img.detections {
+  content: url('assets/detections-dark.png');
 }
 
 .dark-theme .screenshot-img.parliament-dashboard {

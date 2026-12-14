@@ -35,6 +35,8 @@ We just want to make it easier for folks to get started: turn on a sample or wri
 The page has three parts: [using detections](#for-users) for analysts, [setting them up](#for-admins) for admins
 and [writing detections](#for-creators) for rule and script authors.
 
+<img alt="Detections page screenshot" class="screenshot-img detections" />
+
 ## How it works
 {: .subsection-header }
 
