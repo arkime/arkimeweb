@@ -31,6 +31,10 @@ Arkime isn't trying to replace your favorite alert or IDS tool.
 If you already run Suricata, Zeek or another IDS, keep it; the [Suricata plugin](settings#suricata) shows Suricata's alerts here as detections.
 Detections are for those who aren't running a separate tool yet, so the capture they already have can raise alerts too.
 We just want to make it easier for folks to get started: turn on a sample or write a rule, and its alerts show up beside the sessions that raised them.
+It also doesn't do everything a typical IDS does.
+Rules and Sigma rules match the fields Arkime already parses from each session, like hosts, URIs, user agents, certificates and DNS answers,
+so there's no payload matching, like the `content:` and `pcre:` keywords of Suricata and Snort rules.
+If you need that, run Suricata beside Arkime and let the Suricata plugin bring its alerts in.
 
 The page has three parts: [using detections](#for-users) for analysts, [setting them up](#for-admins) for admins
 and [writing detections](#for-creators) for rule and script authors.
@@ -276,6 +280,45 @@ A record the database gets later than that, like one capture held during a datab
 If you don't send detections to the database, or your team triages them in a SOAR or SIEM, set [disableDetectionsUI](settings#disableDetectionsUI)=true in the viewer's config.
 That hides the Detections page and the record details and links in session detail's Detections card, and turns off the detections APIs.
 It is on by default when the viewer's config has `detectionsDb=false`. The `detection.*` session fields can still be searched.
+
+### Tuning rules
+{: .subsection }
+
+A big ruleset usually has rules that are too noisy or too severe for your network.
+Instead of editing the downloaded files, which a new copy would overwrite, list the changes in `/opt/arkime/etc/detections.tuning.yml` ([detectionsTuning](settings#detectionsTuning)).
+The file doesn't have to exist, so a container can mount one later, and capture reloads it when it changes.
+
+```yaml
+disable:
+  - ruleset: et-policy              # every rule in a ruleset
+  - id: sigma.5f1c0a52-*            # ids can use * and ?
+  - sigma-level: informational
+enable:
+  - id: et-policy.2013028           # back on, enable wins over disable
+modify:
+  - category: [scan, recon]         # a list matches any of its values
+    set:
+      severity: low
+  - file: "*/myorg-*.sigma.yml"
+    sigma-tags: attack.t1105        # all the keys of an entry must match
+    set:
+      severity: high
+      suppress: 600
+```
+
+* **disable** turns off a rule's detection. A rule that only raises the detection isn't run at all, the other actions of a rules file rule, like setting fields, still happen.
+* **enable** turns a disabled rule back on, so a whole ruleset can be disabled and a few of its rules enabled.
+* **modify** changes the rule's `severity`, `suppress`, `category`, `scope`, `name`, `session` or `tag`. When several entries match a rule, the later ones win.
+
+Entries match on `id`, `ruleset`, `file` (the path of the file that defined the rule), `name`, `category`, `severity` (the rule's own), and for Sigma rules `sigma-level`, `sigma-status` and `sigma-tags`.
+Values are case insensitive and can use `*` and `?`, or start with `re:` to be a regular expression, `name: "re:^ET POLICY"`.
+
+Capture logs how many rules were disabled, enabled again and modified, and warns about an entry that doesn't match any rule, usually a typo.
+Disable and enable apply to each rule, so when rules in two files raise the same detection id, disabling one file's rules leaves the other's raising it.
+A modify changes the detection itself, and when its id comes from more than one file the last file loaded is the one `file:` matches; capture warns about such ids.
+Suricata rules are only known once they raise an alert, so an entry for one is warned about until then.
+A record whose severity was changed keeps the rule's own in `arkime.severity_original` and shows it on the Detections page.
+A mistake in the file stops capture at startup; when the file changes while running, capture logs the error and keeps the tuning it had.
 
 ### Volume and retention
 {: .subsection }

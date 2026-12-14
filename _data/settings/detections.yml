@@ -39,6 +39,12 @@ settings:
       Semicolon separated list of file names in <a href="#detectionsDir">detectionsDir</a> not to load,
       for example <code>myorg-scanner.py;myorg.rules.yml</code>.
 
+  - key: detectionsTuning
+    value: "/opt/arkime/etc/detections.tuning.yml"
+    text: |
+      Semicolon separated list of <a href="detections#tuning-rules">tuning files</a> that disable, enable again or modify detection rules without editing the files they came from.
+      A file that doesn't exist is fine and is loaded once it does, and a file is reloaded when it changes.
+
   - key: detectionsDb
     value: "true"
     text: |
