@@ -36,6 +36,12 @@ settings:
       The full path to either the <code>alert.json</code> or <code>eve.json</code> file; make
       sure the <code>dropUser</code> or <code>dropGroup</code> can open the file.
 
+  - key: suricataDetections
+    value: "true"
+    text: |
+      (Since 7.0.0-rc3) Also save each matched alert as a <a href="detections">detection</a>, one rule for each signature
+      named <code>suricata.&lt;gid&gt;.&lt;sid&gt;</code>.
+
   - key: suricataExpireMinutes
     value: 60
     text: |

@@ -30,6 +30,7 @@
       desc: Every configuration setting for capture, viewer, WISE, Cont3xt and Parliament, with defaults and versions.
     - url: /roles
     - url: /protocols
+    - url: /detections
     - url: /ja4
       title: JA4+ Fingerprinting
       desc: "What JA4, JA4S, JA4H, JA4L, JA4X and JA4T are, and how to search them in Arkime."

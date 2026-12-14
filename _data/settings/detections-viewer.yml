@@ -1,0 +1,96 @@
+name: Detection Viewer Settings
+before: |
+  <p>
+    <strong>(Since 7.0.0-rc3)</strong>
+    Viewer settings for the <a href="detections">Detections</a> page and the central forwarder.
+    The forwarder runs on the primary viewer, the one that also runs periodic queries and hunts.
+    Every minute it sends the detection records that are new or whose count changed to a file, syslog, a webhook or a notifier,
+    so one place gets the detections of every capture node. A record is sent again each time its count changes,
+    consumers can dedup on <code>arkime.id</code>.
+    Each output and the notifier keep their own place, so one that fails is retried the next minute without holding up or resending to the others.
+    The forwarder reads the database, so it only has something to send when capture has <a href="#detectionsDb">detectionsDb</a> on.
+  </p>
+
+after: |
+  <pre><code>[default]
+  # Who can triage, and send the medium and high detections to the SIEM
+  detectionsTriageRoles=arkimeAdmin,arkimeUser
+  detectionsForwardSyslog=tcp://siem.example.com:514
+  detectionsForwardMinSeverity=medium
+  # Message a notifier once for each new high detection
+  detectionsNotifier=&lt;notifier id&gt;
+  </code></pre>
+
+settings:
+  - key: disableDetectionsUI
+    value: "false, true when detectionsDb=false"
+    text: |
+      Hide the Detections page and the record details and links in session detail's Detections card, and turn off the detections APIs.
+      It is on by default when the viewer's own config has <code>detectionsDb=false</code>.
+      The <code>detection.*</code> session fields can still be searched.
+
+  - key: detectionsForwardFile
+    value: "EMPTY"
+    text: |
+      Append the records to this file on the primary viewer's machine, one JSON object per line.
+
+  - key: detectionsForwardFormat
+    value: "eve"
+    text: |
+      Either <code>eve</code> for Suricata eve alert lines or <code>ecs</code> for the record as it is saved,
+      used by the file, syslog and webhook.
+
+  - key: detectionsForwardFromStart
+    value: "false"
+    text: |
+      The first time the forwarder runs, send every record already in the database instead of starting from now.
+      An output added after that, and the notifier, always start from now, they aren't sent the old records.
+
+  - key: detectionsForwardLag
+    value: "60"
+    text: |
+      Seconds to wait before sending a record, so ones the database hasn't made searchable yet aren't skipped.
+      Records are followed by the times the capture node created and last updated them, so keep each capture node's clock within this of the viewer's, with NTP, or records from a node whose clock is behind are never sent or notified.
+      For the same reason a record the database gets more than this late, like one capture held during a database outage, isn't sent, so raise it if your database can be away longer.
+
+  - key: detectionsForwardMinSeverity
+    value: "info"
+    text: |
+      Only forward records of this severity or higher: <code>high</code>, <code>medium</code>, <code>low</code> or <code>info</code>.
+
+  - key: detectionsForwardSyslog
+    value: "EMPTY"
+    text: |
+      Send each record as an RFC 5424 syslog message to <code>udp://host:port</code> or <code>tcp://host:port</code>.
+
+  - key: detectionsForwardWebhook
+    value: "EMPTY"
+    text: |
+      POST the records to this url as a JSON array.
+
+  - key: detectionsForwardWebhookAuthorization
+    value: "EMPTY"
+    text: |
+      The <code>Authorization</code> header to send with the webhook, for example <code>Bearer &lt;token&gt;</code>.
+
+  - key: detectionsNotifier
+    value: "EMPTY"
+    text: |
+      Comma separated ids of the notifiers, from Settings &gt; Notifiers, to send a one line message to once for each new record.
+      Repeats don't send again.
+
+  - key: detectionsNotifierMinSeverity
+    value: "high"
+    text: |
+      Only notify for records of this severity or higher.
+
+  - key: detectionsNotifierMaxPerRun
+    value: "20"
+    text: |
+      The most notifier messages the primary viewer sends for new records each minute.
+      Past it the rest are sent as one message with how many more there were for each rule.
+
+  - key: detectionsTriageRoles
+    value: "arkimeAdmin"
+    text: |
+      Comma separated roles that can change a detection's status. Triage is shared by everyone. Users with hideDetections can't see or triage detections, anyone else can see the Detections page but triage also needs one of these roles.

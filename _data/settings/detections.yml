@@ -1,0 +1,95 @@
+name: Detection Settings
+before: |
+  <p>
+    <strong>(Since 7.0.0-rc3)</strong>
+    Capture can raise <a href="detections">detections</a>, records of something worth an analyst's look, from rules files,
+    Lua and Python scripts, C detections and the Suricata plugin.
+    Everything in <a href="#detectionsDir">detectionsDir</a> is loaded without being listed anywhere, so adding a detection is copying its file there.
+    These settings also decide where capture sends detections: the detections table in OpenSearch/Elasticsearch or the cluster
+    database, a local file, or both.
+    The viewer settings for the Detections page and the central forwarder are in <a href="#detections-viewer">Detection Viewer Settings</a>.
+  </p>
+
+after: |
+  <pre><code>[default]
+  # Load every detection except one script
+  disableDetections=myorg-scanner.py
+  # Only medium and high detections go to the database, everything goes to a local eve file
+  detectionsDbMinSeverity=medium
+  detectionsFile=/opt/arkime/logs/detections.json
+  detectionsFileRotateSeconds=86400
+  </code></pre>
+
+settings:
+  - key: detectionsDir
+    value: "/opt/arkime/etc/detections"
+    text: |
+      Semicolon separated list of directories whose detections load without being listed:
+      C detections (<code>.so</code>), Python (<code>.py</code>) and Lua (<code>.lua</code>) scripts, rules files (<code>.rules.yml</code>) and <a href="detections#sigma-rules">Sigma</a> rules (<code>.sigma.yml</code>).
+      The sample detections included with Arkime are installed in <code>/opt/arkime/share/detections/samples</code>, off by default and replaced on upgrade.
+      To turn them all on use <code>/opt/arkime/etc/detections;/opt/arkime/share/detections/samples</code>, or symlink one into <code>etc/detections</code>.
+      The first directory with a file name wins, so an edited copy in <code>etc/detections</code> replaces a sample.
+      Two files that define the same rule id keep the first one's options and capture logs a warning, except rules files, where the last one loaded wins so an edited rules file takes effect when it reloads.
+      A file nothing can load, like a <code>.py</code> when Python is off or a <code>.lua</code> without <code>lua.so</code> in <code>plugins</code>, is logged.
+      Rules and Sigma files in it are reloaded when they change, like <a href="#rulesFiles">rulesFiles</a>.
+
+  - key: disableDetections
+    value: "EMPTY"
+    text: |
+      Semicolon separated list of file names in <a href="#detectionsDir">detectionsDir</a> not to load,
+      for example <code>myorg-scanner.py;myorg.rules.yml</code>.
+
+  - key: detectionsDb
+    value: "true"
+    text: |
+      Save detections to the weekly <code>detections_v1-*</code> indices, or the detections table of a ClickHouse/Postgres cluster.
+      When false nothing is saved to the database and the viewer hides the Detections page unless <a href="#disableDetectionsUI">disableDetectionsUI</a> is set.
+
+  - key: detectionsDbMinSeverity
+    value: "info"
+    text: |
+      Only detections of this severity or higher are saved to the database: <code>high</code>, <code>medium</code>, <code>low</code> or <code>info</code>.
+
+  - key: detectionsFile
+    value: "EMPTY"
+    text: |
+      Also write each new detection to this local file, one JSON object per line.
+      Each capture node writes its own file, for EveBox, Filebeat or a SIEM forwarder to read.
+
+  - key: detectionsFileFormat
+    value: "eve"
+    text: |
+      Either <code>eve</code> for Suricata eve alert lines, with Arkime's own fields under <code>arkime</code>,
+      or <code>ecs</code> for the same record that is saved to the database.
+
+  - key: detectionsFileMinSeverity
+    value: "info"
+    text: |
+      Only detections of this severity or higher are written to the file.
+
+  - key: detectionsFileRotateSeconds
+    value: "0"
+    text: |
+      Rotate the file this often, 0 never rotates. The file is renamed with a timestamp before the extension.
+      A file moved away by something like logrotate is opened again.
+
+  - key: detectionsMaxGroups
+    value: "100000"
+    text: |
+      The most dedup groups kept for rules with a src, dst, pair or global scope.
+      Over this, the dedup windows that end soonest end early and a later repeat starts a new record.
+
+  - key: detectionsMaxPerSecond
+    value: "500"
+    text: |
+      The most new detection records capture creates each second, the rest are dropped and counted.
+      Their sessions still get the rule and severity, without a record id.
+      Repeats of a record don't count. 0 is no limit, and reading pcap files has none.
+      High detections can use all of it, medium ¾, low ½ and info ¼, so a flood of less severe ones can't crowd out high ones.
+
+  - key: detectionsSessionFields
+    value: "true"
+    text: |
+      Add a <code>detection</code> entry with the rule, record id and severity to the sessions a detection was raised on,
+      so the sessions can be searched by <code>detection.rule</code>, <code>detection.id</code>, <code>detection.severity</code> and <code>detection.cnt</code>.
+

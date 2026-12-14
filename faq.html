@@ -1184,7 +1184,8 @@ Environment=NO_PROXY=127.0.0.1,localhost,ESHOSTS,OTHERVIEWERHOSTS,WISEHOST
         <li class="mb-2"><strong><code>authMode=header-jwt</code> checks the JWT.</strong> JWTs that are malformed, unsigned (alg none), expired or not yet valid are refused.</li>
         <li class="mb-2"><strong>MCP auth is stricter.</strong> <code>mcpAllowedIps</code> only limits which hosts can send the MCP username header, not JWT requests, and defaults to <code>userAuthIps</code> with a header authMode. With <code>mcpAuthMode=jwt,header</code> a Bearer token that fails to verify is refused instead of falling back to the username header.</li>
         <li class="mb-2"><strong>superAdmins get their permissions only from their own user record</strong>, not their roles. Anything unset uses the defaults.</li>
-        <li class="mb-2"><strong>The shortcut name <code>internal</code> is reserved.</strong> It now means your networks, only an admin can set it, and the built-in dashboards use <code>$internal</code> for internal hosts. An existing ip shortcut named internal is used as is, so rename it before upgrading if it isn't your networks.</li>
+        <li class="mb-2"><strong>The shortcut name <code>internal</code> is reserved.</strong> It now means your networks, only an admin can set it, and the built-in dashboards and capture use <code>$internal</code> for internal hosts. An existing ip shortcut named internal is used as is, so rename it before upgrading if it isn't your networks.</li>
+        <li class="mb-2"><strong>Capture and dashboards only use system shortcuts.</strong> Only an admin can check System on a shortcut. A dashboard's own filter and widgets only use system shortcuts, the search you type uses any shortcut you can see. <code>db.pl upgrade</code> makes the unowned and locked shortcuts system shortcuts.</li>
       </ul>
 
       <h5 class="mt-3">Data and storage</h5>

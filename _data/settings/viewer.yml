@@ -334,6 +334,7 @@ settings:
     text: |
       (Since 7.0.0) Comma separated list of roles allowed to acknowledge or unacknowledge Featherprint alerts.
       The ack state is shared by everyone.
+      Featherprint devices and alerts aren't filtered by a forced expression, so set hideFeatherprint on the users and roles that shouldn't see them.
 
   - key: featherprintNotifier
     value: EMPTY

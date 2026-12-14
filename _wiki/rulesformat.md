@@ -234,6 +234,7 @@ wildcard | `host.http == *.example.com`, `foo*`, `*bar*`, `a?c*`
 regex | `http.uri == /\/admin\/.*\.php/`, matches the whole value, same as the viewer
 range | `port.dst == 1000-2000`
 cidr | `ip.src == 10.0.0.0/8`, `ip.dst == 2001:db8::/32`, `ip.dst == ipv4`
+ip shortcut | `ip.dst == $internal`, `ip.src == [$scanners, 192.0.2.1]`, see [IP Shortcuts](#ip-shortcuts)
 exists | `http.uri == EXISTS!`, `http.uri != EXISTS!`
 
 A `]` ends a `[...]` list, so put a regex that uses brackets outside of a list, for example `host.http == *.example.ru || host.http == /.*[0-9]{6,}\..*/`.
@@ -246,7 +247,7 @@ Values for fields that capture keeps in lowercase are lowercased too, so `host.h
 
 * Use a specific field, the `ip`, `host` and `port` groups aren't supported, for example use `ip.src` or `host.http`.
 * IPs must be full addresses or cidrs, use `1.2.3.0/24` instead of `1.2.3`, and `ip.dst == 1.2.3.4 && port.dst == 80` instead of `ip.dst == 1.2.3.4:80`.
-* Shortcuts (`$name`) aren't supported.
+* Only system ip shortcuts work, and only on ip fields, see [IP Shortcuts](#ip-shortcuts).
 * Only fields capture has can be used, fields only the viewer has, such as `starttime` or `ip.protocol`, aren't available.
 * Regex uses PCRE instead of the OpenSearch/Elasticsearch regex syntax, simple patterns work the same.
 * Math, comparing two fields and functions are only in rules.
@@ -321,6 +322,37 @@ Matches directly on a field, such as `host.http == [a, *.b]`, only check the rul
 {: .mb-0 }
 
 Capture plugins can add their own functions with `arkime_rulesv2_register_function()`, see [capture/RULES.md](https://github.com/arkime/arkime/blob/main/capture/RULES.md) for the details.
+
+### IP Shortcuts
+{: .subsection }
+
+Since 7.0.0 an ip field in a fields or expression rule can use an ip shortcut, so your networks are kept in one place, the viewer's Shortcuts settings page, and the rules don't change when the networks do.
+{: .mb-0 }
+
+```
+  - name: "RDP from outside"
+    when: "afterClassify"
+    expression: "port.dst == 3389 && ip.dst == $internal && ip.src != $internal"
+    ops:
+      tags: "inbound-rdp"
+
+  - name: "Known scanners"
+    when: "fieldSet"
+    fields:
+      ip.src:
+        - $scanners
+        - 192.0.2.1
+    ops:
+      tags: "scanner"
+```
+
+* Only **system** shortcuts of type ip are used, and only an admin can check System on a shortcut, so a user can't change what a rule matches. A shortcut that doesn't exist or isn't an ip shortcut matches nothing, and capture logs a warning.
+* `$internal` is your networks, private address space until an admin sets it.
+* A list can mix shortcuts, ips and cidrs, `ip.dst == [$internal, $dmz, 203.0.113.0/24]`, and `!=` means none of them.
+* Capture reads the shortcuts when the rules load and checks every 5 minutes for one that changed. When one has, it logs `Shortcut $scanners changed to '...'` and reloads the rules files, the same as when a rules file changes. A deleted shortcut matches nothing.
+* A shortcut is the same as typing its ips and cidrs in the rule, so fieldSet rules that use one only run for the values they could match.
+* Capture reads them from its cluster database, OpenSearch/Elasticsearch or Postgres; with Postgres the viewer copies the system shortcuts there.
+* Sigma rules use them with the `expand` modifier, and Lua and Python scripts with `nets()`, see [Detections](detections).
 
 ### Ops
 {: .subsection }

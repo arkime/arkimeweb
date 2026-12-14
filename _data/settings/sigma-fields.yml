@@ -1,0 +1,22 @@
+name: sigma-fields
+before: |
+  <p>
+    <strong>(Since 7.0.0-rc3)</strong>
+    The <code>[sigma-fields]</code> section maps more <a href="detections#sigma-rules">Sigma</a> field names to Arkime fields,
+    for a Sigma rule that capture skips because one of its fields has no Arkime field.
+    A field here is used for every log source and replaces the built in mapping for that name.
+  </p>
+
+after: |
+  <p>
+    Example:
+  </p>
+  <pre><code>[sigma-fields]
+  cs-cookie=http.cookie.value
+  c-uri-extension=http.uri.path
+  </code></pre>
+
+settings:
+  - key: "[sigma field]="
+    value: Arkime field
+    text: The Arkime field expression, as used in the Sessions search, that the Sigma field matches

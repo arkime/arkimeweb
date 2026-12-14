@@ -298,6 +298,7 @@ title: V7!
           Featherprint passively fingerprints devices from the sessions Arkime already saves, using ARP, DHCP, DNS/mDNS, NBNS and SSDP, no extra sensors or scanning.
           For each subnet you watch it keeps a record per device: MAC and its history, hostnames, services, DHCP and SSDP attributes, and a rule-based classification like printer, smart TV or Raspberry Pi.
           It records a change history and raises alerts when a new device appears or an existing one changes, and alerts can be acknowledged by the whole team, controlled by <a href="settings#featherprintAckRoles">featherprintAckRoles</a>.
+          Devices and alerts aren't filtered by a forced expression, so set <code>hideFeatherprint</code> on the users and roles that shouldn't see them.
           Any IP can also be fingerprinted on demand.
           Configure the ranges to watch in <a href="settings#featherprint-subnet">[featherprint-subnet]</a> and add your own classifier rules in <code>/opt/arkime/etc</code>, see <a href="settings#featherprintRulesFiles">featherprintRulesFiles</a>.
         </div>
@@ -391,6 +392,7 @@ dbUrl=postgres://arkime:password@pg.example.com/arkime</code></pre>
           <code>&amp;&amp;</code>, <code>||</code>, <code>!</code> and parentheses, lists, wildcards, regex, cidrs, comparisons, and functions like <code>count()</code>, <code>lower()</code>, <code>isPrivate()</code>, <code>any()</code> and <code>bpf()</code>.
           Expressions are compiled to bytecode when the rules file loads, mistakes are reported with the line and column, and <code>log: true</code> logs which conditions matched and their values.
           Existing fields and bpf rules keep working unchanged in the same <code>version: 1</code> files, and fields rules now run on the same engine, matching up to 2x faster.
+          Rules can also use system ip shortcuts, like <code>ip.dst == $internal</code>, and capture picks up a changed shortcut within 5 minutes without a restart.
           See <a href="rulesformat#expressions">Rules Format</a> for the details and the <a href="rules">rules gallery</a> for examples.
 <pre class="mt-3"><code>  - name: "Odd TLS"
     when: "afterClassify"

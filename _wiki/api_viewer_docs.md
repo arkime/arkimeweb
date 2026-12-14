@@ -2186,6 +2186,8 @@ The user object.
 | hideFiles | <code>boolean</code> | <code>false</code> | Hide the Files page from this user. |
 | hidePcap | <code>boolean</code> | <code>false</code> | Hide PCAP (and only show metadata/session detail) for this user when they open a Session. |
 | disablePcapDownload | <code>boolean</code> | <code>false</code> | Do not allow this user to download PCAP files. |
+| hideDetections | <code>boolean</code> | <code>false</code> | Hide the Detections page and APIs from this user. Detections aren't filtered by the forced expression. |
+| hideFeatherprint | <code>boolean</code> | <code>false</code> | Hide the Featherprint page and APIs from this user. Featherprint devices and alerts aren't filtered by the forced expression. |
 | expression | <code>string</code> |  | An Arkime search expression that is silently added to all queries. Useful to limit what data a user can access (e.g. which nodes or IPs). |
 | settings | [<code>ArkimeSettings</code>](#ArkimeSettings) |  | The Arkime application settings. |
 | notifiers | <code>object</code> |  | A list of notifiers that the user can use. |

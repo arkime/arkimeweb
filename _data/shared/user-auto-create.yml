@@ -28,7 +28,7 @@ before: |
     <strong>Allowed fields:</strong>
     <code>userId</code>, <code>userName</code>, <code>passStore</code>, <code>enabled</code>, <code>webEnabled</code>, <code>headerAuthEnabled</code>,
     <code>emailSearch</code>, <code>createEnabled</code>, <code>removeEnabled</code>, <code>packetSearch</code>,
-    <code>hideStats</code>, <code>hideFiles</code>, <code>hidePcap</code>, <code>disablePcapDownload</code>,
+    <code>hideStats</code>, <code>hideFiles</code>, <code>hidePcap</code>, <code>disablePcapDownload</code>, <code>hideDetections</code>, <code>hideFeatherprint</code>,
     <code>expression</code>, <code>settings</code>, <code>timeLimit</code>, <code>roles</code>
   </p>
   <p>
