@@ -50,7 +50,7 @@ and [writing detections](#for-creators) for rule and script authors.
 3. **Repeats are counted, not repeated.** The same thing seen again, like one client scanning hundreds of servers, adds to the detection's count
    instead of filling the page with copies.
 4. **Sessions are linked both ways.** A detection opens the sessions it was raised on, and those sessions can be searched by `detection.rule`.
-5. **You triage it.** Escalate what needs action, archive what doesn't. Everyone shares the same status and history.
+5. **You triage it.** Escalate what needs action, mark Needs Tuning when the rule needs work, archive what doesn't. Everyone shares the same status and history.
 
 Admins decide which detections run, where they are saved and where they are forwarded, see [For admins](#for-admins).
 
@@ -65,13 +65,13 @@ you can still search sessions by `detection.rule`, `detection.severity`, `detect
 The page has two views:
 
 * **Records** lists each detection record, newest first. A record's **Count** is how many times it was seen, its **First Seen** and **Last Seen** are the packet times of the first and last.
-* **By Rule** groups the records by rule, with each rule's name, how many records and how many times it fired. Click a rule to see its records.
+* **By Rule** groups the records by rule, with each rule's name, how many records and how many times it fired. Click a rule to see its records, or a column header to sort by it.
 
-The search starts as `status != archived`, so New and Escalated records show. Click a severity count above the list to add that severity to the search.
+The search starts as `status != archived`, so New, Escalated and Needs Tuning records show. Click a severity count above the list to add that severity to the search.
 The time range works like the Sessions page, a record shows when it was seen at any time in the range.
 Drag a column's edge to resize it, double-click to reset it.
 
-Click <span class="fa fa-plus-circle"></span> on a record to see its details: the rule's category, ruleset, reference, CVEs and MITRE ATT&CK techniques,
+Click <span class="fa fa-plus-circle"></span> on a record to see its details: the rule's category, ruleset, reference, definition (the expression, fields or bpf of a rules file rule, as it was when it fired), CVEs and MITRE ATT&CK techniques,
 the evidence that raised it, the community id, its triage history and **View sessions**,
 which opens the Sessions page on the sessions the detection was raised on.
 
@@ -88,7 +88,7 @@ ruleset | The ruleset, for example `myorg` or `suricata`
 category | The rule category
 message | Words in the message
 severity | `high`, `medium`, `low` or `info`
-status | `new`, `escalated` or `archived`
+status | `new`, `escalated`, `tuning` or `archived`
 triage.user | Who last triaged it
 ip, ip.src, ip.dst | Either side, the source or the destination, an ip or a cidr
 port, port.src, port.dst | Either side, the source or the destination port
@@ -133,7 +133,7 @@ Detections aren't filtered by a user's forced expression, so an admin should tur
 ### Triage
 {: .subsection }
 
-Select records with the checkboxes, optionally write a comment, and pick **Escalate**, **Archive** or **Mark New** from **Set Status**, or **Comment Only** to add the comment without changing the status.
+Select records with the checkboxes, optionally write a comment, and pick **Escalate**, **Needs Tuning**, **Archive** or **Mark New** from **Set Status**, or **Comment Only** to add the comment without changing the status.
 Triage is shared by everyone, every change is kept in the record's triage history with who made it and when.
 A record keeps its status when capture sees it again, only its count and last seen change.
 You need one of the [detectionsTriageRoles](settings#detectionsTriageRoles) roles to triage, by default `arkimeAdmin`.
@@ -178,6 +178,7 @@ File | Rules | What it finds
 `krb5-weak-ticket.rules.yml` | `arkime.krb5-weak-ticket` | A Kerberos ticket encrypted with RC4, DES or 3DES, what Kerberoasting asks for (medium)
 `iis2bleed.so` | `iis2bleed.*` | CVE-2026-145705, IIS 8.3 short name probes (low, medium for .CON), a request Range of only open ended ranges (medium), and over HTTP/2 a multipart 206 to them, a 206 after a short name 404 or a Content-Range ending below its start (high). Short name requests only to `$internal` servers unless `iis2bleedAllDirections=true`
 `tcp-ip-options.so` | `arkime.tcp-ip-options-*` | CVE-2026-98432, TCP SYNs with IPv4 options (medium), a server echoing them (medium) and a SYN-ACK leaking memory in them (high)
+`exe-from-ip.rules.yml` | `arkime.exe-from-ip` | An executable downloaded over plain HTTP from a bare internet IP address, a common way malware stages its next part, skipping Windows Delivery Optimization downloads from a Microsoft Connected Cache (info)
 {: .table .table-striped .table-sm .mb-4 }
 
 `iis2bleed.py` is the same detection as `iis2bleed.so` written in Python, turn on only one.
@@ -214,17 +215,17 @@ Rule | Severity | What it finds
 -----|----------|--------------
 `arkime.cleartext-credentials` | high | A login sent unencrypted: HTTP basic auth, an LDAP simple bind with a password, or an FTP, telnet, POP3 or IMAP user, except anonymous FTP and NTLM
 `arkime.smb1` | high | A client and server talking SMBv1, which EternalBlue and WannaCry spread over
-`arkime.exposed-remote-access` | high | An internet address connecting to SMB, RDP, VNC, telnet or WinRM on an internal host
+`arkime.exposed-remote-access` | high | An internal host answering SMB, RDP, VNC, telnet or WinRM from an internet address
 `arkime.smb-to-internet` | high | An internal host using SMB on the internet, which can leak its NTLM hash
 `arkime.remote-execution` | high | A remote service or scheduled job created, or a registry hive saved, over DCE/RPC, like PsExec, atexec or secretsdump
 `arkime.auth-coercion` | high | EFSRPC or DFS namespace calls that PetitPotam and DFSCoerce use to make a server authenticate to an attacker
 `arkime.cobaltstrike-cert` | high | A TLS server sending the certificate a Cobalt Strike team server makes by default, by its subject or the hash of a widely copied one
 `arkime.compromised-ca` | high | A certificate from, or signed by, one of the eight eMudhra intermediates whose private keys were recovered in October 2026
-`arkime.exe-from-ip` | high | An executable downloaded over plain HTTP from a bare IP address
 `arkime.remote-access-service` | medium | A remote access tool, like AnyDesk, ScreenConnect or TeamViewer, or a tunnel service, like ngrok or Cloudflare quick tunnels, looked up or connected to
 {: .table .table-striped .table-sm .mb-4 }
 
 Internal and internet come from the `$internal` [system shortcut](#volume-and-retention), your organization's own networks like HOME_NET, and private address space until an admin sets it. Set it to your networks, public ranges included, so internal hosts on public addresses aren't seen as the internet.
+`arkime.exposed-remote-access` uses [protocols.confirmed](protocols#confirmed-protocols), so a scanner sending SMB or RDP to a port that never answers in that protocol, like a web server on 443, isn't counted.
 Capture reads DCE/RPC over TCP and inside unencrypted SMB named pipes, so `arkime.remote-execution` and `arkime.auth-coercion` don't see SMB3 sessions that are encrypted.
 
 ### Where detections go
