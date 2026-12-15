@@ -21,8 +21,8 @@ info: |
   which is NOT always the parser's file name or its classifier's registered name.
   Collect the real list from capture/, not just capture/parsers/:
 
-  1. String literals passed to arkime_session_add_protocol - this is the main source.
-     grep -rhoE 'arkime_session_add_protocol\([^,]+, *"[^"]+"' . --include='*.c' --include='*.h'
+  1. String literals passed to arkime_session_add_protocol or arkime_session_confirm_protocol - this is the main source.
+     grep -rhoE 'arkime_session_(add|confirm)_protocol\([^,]+, *"[^"]+"' . --include='*.c' --include='*.h'
   2. Names passed as a classifier's uw, which misc_add_protocol_classify then tags.
      This covers the SIMPLE_CLASSIFY_TCP/UDP/BOTH and CLASSIFY_TCP/UDP macros in
      arkime.h, where the name is used as both the registered name and the uw.
@@ -35,7 +35,7 @@ info: |
      - misc.c classifiers named "user" and "other220" are NOT tags - user_classify only
        fills the shared user field, and other220_classify only ever tags "lmtp".
      Re-check this list when the parsers change:
-     grep -rnE 'arkime_session_add_protocol\(' . --include='*.c' | grep -vE 'add_protocol\([^,]+, *"'
+     grep -rnE 'arkime_session_(add|confirm)_protocol\(' . --include='*.c' | grep -vE '_protocol\([^,]+, *"'
 
   For the Type and Fields columns, look at the .c files in capture/parsers/:
   - Count arkime_field_define and arkime_field_by_exp_add_internal calls for Fields.
@@ -86,6 +86,15 @@ a definition flagged to keep a count also creates a `.cnt` companion, some defin
 are regex shorthands that are never stored, some register extra aliases, and HTTP
 defines one field per method inside a loop that counts here as a single definition.
 Read it as a sense of how much a parser pulls out, not an exact total.
+
+### Confirmed Protocols
+{: .subsection-header }
+
+A classifier can tag a session from the client's bytes alone, so a scanner sending SMB to port 443 still gets `protocols == smb` even when the web server just resets it.
+`protocols.confirmed` only lists the protocols the server answered in, like Zeek's `service`: an SMB or HTTP response, a TLS ServerHello, a DNS answer, a Modbus reply.
+Where both sides send the same opening, like SSH or VNC, both have to.
+`protocols == smb && protocols.confirmed != smb` finds the probes, and `protocols.confirmed == rdp && ip.src != $internal` the servers that answered.
+Only protocols whose parser checks the server's reply are ever confirmed, tunnels, routing and one way protocols like NetFlow aren't.
 
 ### Protocol Table
 {: .subsection-header }
