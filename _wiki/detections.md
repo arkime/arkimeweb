@@ -256,6 +256,7 @@ Capture also sends through [esProxy](esproxy): esProxy lets a capture node creat
 Each detection is one record in [ECS](https://www.elastic.co/guide/en/ecs/current/index.html) form, so the fields have the names most SIEMs expect.
 A repeat of the same rule about the same thing in the same window only updates `seen`, the count and the last time.
 The sessions it was raised on get a `detection` entry with the rule, the record id and the severity, searched as `detection.rule`, `detection.id`, `detection.severity` and `detection.cnt`, unless [detectionsSessionFields](settings#detectionsSessionFields) is false.
+Sessions keep only the rule id, session tables, dashboards and charts show it as the rule's name from its detection records, with the id on hover, and a search or click still uses the id. Someone who can't see detections sees the ids.
 
 <pre>
 {
