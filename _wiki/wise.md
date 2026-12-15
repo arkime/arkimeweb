@@ -53,6 +53,53 @@ There is a WISE User Interface to view/edit/delete your WISE Sources and to upda
 
 To build and run the WISE UI, check out our [README](https://github.com/arkime/arkime/blob/main/wiseService/README.md).
 
+### Editing the config from the web page
+{: .subsection }
+
+Start wiseService with `--webconfig` to let a user with the wiseAdmin role change the WISE config and source files from the Config page.
+Every save needs a config code: the code given with `--webcode <code>`, or the user's own TOTP code.
+After 10 wrong codes a user waits up to 15 minutes before the next try.
+
+**(Since 7.0.0-rc3)** Even a trusted wiseAdmin can't make WISE read any file or reach any host.
+Any url, host or file path the page adds or changes must be listed in the **trust file**.
+Settings already in the WISE config file keep working, someone with access to the server wrote them.
+
+* The trust file is `/opt/arkime/etc/wise.webconfig.yml`, or the file given with `--webconfig-trust <file>`. It can only be set on the command line, and WISE reads it when it starts.
+* Without the file WISE trusts the hosts `localhost`, `127.0.0.1` and `::1`, and the directory `/opt/arkime/etc/wise`.
+* `make install` puts a sample in `/opt/arkime/etc/wise.webconfig.yml.sample`.
+
+```yaml
+# Hosts that sources may use: exact names, *.example.com for every name under
+# example.com, IPs and CIDRs. * trusts every host.
+hosts:
+  - localhost
+  - 127.0.0.1
+  - ::1
+  - "*.intel.example.com"
+  - 10.1.0.0/16
+
+# Directories that source files and certificates may be in, absolute paths.
+# / trusts every directory.
+dirs:
+  - /opt/arkime/etc/wise
+```
+
+A list left out of the file keeps its default, an empty list trusts nothing.
+WISE logs the hosts and directories it trusts when it starts, and warns if the file trusts every host or directory.
+
+What the page checks:
+
+* **Hosts** must match an entry exactly, or a `*.domain` or CIDR entry, so `localhost` does not match `localhost.example.com`.
+  Urls, hosts and ports must be plain: a port is only digits, a host is `host`, `host:port` or an IPv6 address.
+  memcached, redis-sentinel and redis-cluster urls must be in their documented form, with no `@ , / \ ? #` in a password typed on the page.
+  A url source's `urlScrapePrefix`, the match and `urlScrapeSuffix` are checked together as the url it will fetch.
+* **Paths** must be absolute, with no `..`, and in a trusted directory. Files and directories linked into a trusted directory work.
+  The page can never view, create or save a file that really is in the Arkime code directories or the `sourcePath` directory, or is the WISE config file or the trust file.
+* **Locked settings:** the auth settings, the users db and its TLS settings, and `sourcePath` can only be changed in the config file, and show a lock on the page.
+  The other wiseService settings, like `port` and `keyFile`, and the cache hosts and paths are checked like a source's.
+* **Hidden secrets:** the page never shows passwords and keys. When a source moves to a new host or port, its hidden password or key must be typed again before the save is allowed. A new path on the same host keeps it.
+* **TLS:** turning off certificate checks, or a new CA, client cert or client key, needs every host of the source to be trusted.
+
 ## WISE Configuration Gallery
 {: .subsection-header }
 
