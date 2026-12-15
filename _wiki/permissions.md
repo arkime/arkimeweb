@@ -38,7 +38,7 @@ Arkime 7 splits its data across **three** databases. They are usually the same c
 | Sessions | [sessionsDbUrl](/settings#sessionsDbUrl), [sessionsDbPrefix](/settings#sessionsDbPrefix) | [elasticsearch](/settings#elasticsearch), [prefix](/settings#prefix) | `sessions3-*` |
 | Cluster | [dbUrl](/settings#dbUrl), [dbPrefix](/settings#dbPrefix) | [elasticsearch](/settings#elasticsearch), [prefix](/settings#prefix) | `files`, `stats`, `dstats`, `fields`, `sequence`, `hunts`, `queries`, `history`, `featherprint*` |
 | Users | [usersDbUrl](/settings#usersDbUrl), [usersPrefix](/settings#usersPrefix) | [usersElasticsearch](/settings#usersElasticsearch), [usersPrefix](/settings#usersPrefix) | `users`, `views`, `lookups`, `shareables`, `notifiers`, `configs` |
-{: .table .table-bordered .table-striped }
+{: .table .table-bordered .table-striped .table-sortable }
 
 Anything without its own url falls back to `dbUrl`, and `dbUrl` falls back to [elasticsearch](/settings#elasticsearch), so an install that sets none of them puts all three in one place and the roles on this page cover it as written.
 
@@ -53,7 +53,7 @@ Each index is really an alias onto a versioned index, `arkime_files` onto `arkim
 ## What each process needs
 {: .subsection-header }
 
-| | capture | viewer on a capture node | central viewer |
+| Indices | capture | viewer on a capture node | central viewer |
 |---|---|---|---|
 | `sessions3-*` | **write** + create | read | **write** |
 | `files`, `stats`, `dstats`, `fields`, `sequence` | **write** | read | **write** |
@@ -63,7 +63,7 @@ Each index is really an alias onto a versioned index, `arkime_files` onto `arkim
 | `users`, `views`, `lookups`, `shareables` | none | read | **write** |
 | `notifiers`, `configs` | none | read | **write** |
 | cluster | health, the sessions template | the same | the same, plus node stats for the ES/OS pages |
-{: .table .table-bordered .table-striped }
+{: .table .table-bordered .table-striped .table-sortable }
 
 Three things on that table are worth saying out loud, because none of them are obvious and each one cost a round of trial and error:
 
@@ -87,6 +87,7 @@ Both engines name the action they refused, which beats guessing. Elasticsearch s
 | Names | a short fixed list: `read`, `write`, `create_index`, `view_index_metadata`, `monitor`, `maintenance`, `manage` | action groups like `crud`, `read`, `indices_monitor`, plus raw action names such as `indices:admin/aliases/get` |
 | Bulk writes | covered by `write` | needs **cluster** level `indices:data/write/bulk` as well |
 | Reading a template | covered by cluster `monitor` | needs `indices:admin/template/get` named explicitly |
+{: .table .table-bordered .table-striped .table-sortable }
 
 Two differences bite in practice.
 
