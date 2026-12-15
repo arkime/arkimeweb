@@ -22,12 +22,13 @@ after: |
 
 settings:
   - key: detectionsDir
-    value: "/opt/arkime/etc/detections"
+    value: "/opt/arkime/etc/detections;/opt/arkime/share/detections"
     text: |
       Semicolon separated list of directories whose detections load without being listed:
       C detections (<code>.so</code>), Python (<code>.py</code>) and Lua (<code>.lua</code>) scripts, rules files (<code>.rules.yml</code>) and <a href="detections#sigma-rules">Sigma</a> rules (<code>.sigma.yml</code>).
+      The <a href="detections#default-detections">default detections</a> are installed in <code>/opt/arkime/share/detections</code>, on by default and replaced on upgrade.
       The sample detections included with Arkime are installed in <code>/opt/arkime/share/detections/samples</code>, off by default and replaced on upgrade.
-      To turn them all on use <code>/opt/arkime/etc/detections;/opt/arkime/share/detections/samples</code>, or symlink one into <code>etc/detections</code>.
+      To turn them all on use <code>/opt/arkime/etc/detections;/opt/arkime/share/detections;/opt/arkime/share/detections/samples</code>, or symlink one into <code>etc/detections</code>.
       The first directory with a file name wins, so an edited copy in <code>etc/detections</code> replaces a sample.
       Two files that define the same rule id keep the first one's options and capture logs a warning, except rules files, where the last one loaded wins so an edited rules file takes effect when it reloads.
       A file nothing can load, like a <code>.py</code> when Python is off or a <code>.lua</code> without <code>lua.so</code> in <code>plugins</code>, is logged.

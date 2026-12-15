@@ -157,7 +157,7 @@ Capture loads every detection in [detectionsDir](settings#detectionsDir) without
 To add a detection, copy its file into `/opt/arkime/etc/detections`; to remove one, delete it or name it in [disableDetections](settings#disableDetections).
 The sample detections included with Arkime are installed in `/opt/arkime/share/detections/samples` and are off until you turn them on.
 To turn one on, symlink it into `etc/detections` so upgrades update it, for example `ln -s /opt/arkime/share/detections/samples/iis2bleed.so /opt/arkime/etc/detections/`.
-To turn them all on, set [detectionsDir](settings#detectionsDir) to `/opt/arkime/etc/detections;/opt/arkime/share/detections/samples`.
+To turn them all on, set [detectionsDir](settings#detectionsDir) to `/opt/arkime/etc/detections;/opt/arkime/share/detections;/opt/arkime/share/detections/samples`.
 To change a sample rules file, copy it into `etc/detections` instead and edit the copy.
 In Docker, `etc/detections` is inside the `/opt/arkime/etc` you already mount.
 
@@ -202,6 +202,30 @@ Detections also come from rules files in [rulesFiles](settings#rulesFiles) with 
 [Suricata plugin](settings#suricata), whose alerts are detections unless `suricataDetections=false`.
 
 With `--debug` capture logs each rule it loads, and at exit it logs how many detections it created, suppressed and dropped when any were dropped.
+
+### Default detections
+{: .subsection }
+
+Arkime installs a few detections most networks want in `/opt/arkime/share/detections/arkime.rules.yml`, on by default and replaced on upgrade.
+Turn one off, or lower its severity, in [detections.tuning.yml](#tuning-rules); `/opt/arkime/etc/detections.tuning.yml.sample` has a commented entry for each.
+To turn them all off add `arkime.rules.yml` to [disableDetections](settings#disableDetections), and to change one copy the file into `etc/detections` and edit the copy.
+
+Rule | Severity | What it finds
+-----|----------|--------------
+`arkime.cleartext-credentials` | high | A login sent unencrypted: HTTP basic auth, an LDAP simple bind with a password, or an FTP, telnet, POP3 or IMAP user, except anonymous FTP and NTLM
+`arkime.smb1` | high | A client and server talking SMBv1, which EternalBlue and WannaCry spread over
+`arkime.exposed-remote-access` | high | An internet address connecting to SMB, RDP, VNC, telnet or WinRM on an internal host
+`arkime.smb-to-internet` | high | An internal host using SMB on the internet, which can leak its NTLM hash
+`arkime.remote-execution` | high | A remote service or scheduled job created, or a registry hive saved, over DCE/RPC, like PsExec, atexec or secretsdump
+`arkime.auth-coercion` | high | EFSRPC or DFS namespace calls that PetitPotam and DFSCoerce use to make a server authenticate to an attacker
+`arkime.cobaltstrike-cert` | high | A TLS server sending the certificate a Cobalt Strike team server makes by default, by its subject or the hash of a widely copied one
+`arkime.compromised-ca` | high | A certificate from, or signed by, one of the eight eMudhra intermediates whose private keys were recovered in October 2026
+`arkime.exe-from-ip` | high | An executable downloaded over plain HTTP from a bare IP address
+`arkime.remote-access-service` | medium | A remote access tool, like AnyDesk, ScreenConnect or TeamViewer, or a tunnel service, like ngrok or Cloudflare quick tunnels, looked up or connected to
+{: .table .table-striped .table-sm .mb-4 }
+
+Internal and internet come from the `$internal` [system shortcut](#volume-and-retention), your organization's own networks like HOME_NET, and private address space until an admin sets it. Set it to your networks, public ranges included, so internal hosts on public addresses aren't seen as the internet.
+Capture reads DCE/RPC over TCP and inside unencrypted SMB named pipes, so `arkime.remote-execution` and `arkime.auth-coercion` don't see SMB3 sessions that are encrypted.
 
 ### Where detections go
 {: .subsection }

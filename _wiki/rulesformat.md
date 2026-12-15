@@ -298,7 +298,7 @@ Function | Description
 {: .mb-0 }
 
 A fieldSet expression is checked each time a field it uses without a `!` gets a new value, so the order fields are set in doesn't matter.
-Only fields set while capture parses can trigger the check: any field that is saved in the session, `ip.src`, `ip.dst`, `port.src`, `port.dst`, `cert.alt` and the `dns.*` and `host.dns.*` fields.
+Only fields set while capture parses can trigger the check: any field that is saved in the session, `ip.src`, `ip.dst`, `port.src`, `port.dst`, the `cert.*` fields except `cert.alt.ip`, `cert.notbefore`, `cert.notafter` and `cert.cnt`, and the `dns.*` and `host.dns.*` fields.
 A fieldSet expression with nothing to trigger on, such as only negations or only fields like `packets.src`, fails to load; use a stage like beforeFinalSave for those.
 Matches directly on a field, such as `host.http == [a, *.b]`, only check the rule when one of those values is set.
 
