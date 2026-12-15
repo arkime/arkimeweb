@@ -260,7 +260,7 @@ Searching for any one of them works: `protocols == dhcpv6`, `protocols == mdns`,
 | X11 | `x11` | <span class="proto-badge proto-classifier">Classifier</span> |  |
 | Zabbix | `zabbix` | <span class="proto-badge proto-classifier">Classifier</span> |  |
 | ZooKeeper | `zookeeper` | <span class="proto-badge proto-classifier">Classifier</span> |  |
-{: .table .table-bordered .table-striped #protocolTable }
+{: .table .table-bordered .table-striped .table-sortable #protocolTable }
 </div>
 
 <p class="text-muted proto-noresults" id="protoNoResults" style="display:none;">
@@ -332,7 +332,7 @@ PetitPotam, and `protocols == netlogon` finds ZeroLogon.
 | `witness` | ccd8c074-d0e5-4a40-92b4-d074faa6ba28 | SMB Witness Service |
 | `wkssvc` | 6bffd098-a112-3610-9833-46c3f87e345a | Workstation service |
 | `wmi` | 9556dc99-828c-11cf-a37e-00aa003240c7 | WMI IWbemServices, wmiexec |
-{: .table .table-bordered .table-striped .proto-small .proto-uuid }
+{: .table .table-bordered .table-striped .table-sortable .proto-small .proto-uuid }
 
 </div>
 
@@ -357,7 +357,7 @@ and tags the specific program instead, so search for one of these.
 | `ypprog` | NIS server |
 | `yppasswd` | NIS password update |
 | `tfs` | Translucent file service |
-{: .table .table-bordered .table-striped .proto-small }
+{: .table .table-bordered .table-striped .table-sortable .proto-small }
 
 </div>
 
@@ -386,7 +386,7 @@ These show up in the same `protocols` field as everything above.
 | `corrupt-ip` | IP header failed to decode |
 | `unknown-ether` | Unrecognized Ethernet type |
 | `unknown-ip` | Unrecognized IP protocol number |
-{: .table .table-bordered .table-striped .proto-small }
+{: .table .table-bordered .table-striped .table-sortable .proto-small }
 
 </div>
 
