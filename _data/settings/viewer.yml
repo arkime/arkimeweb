@@ -203,7 +203,10 @@ settings:
 
   - key: turnOffGraphDays
     value: 30
-    text: (Since 4.0.0) Automatically turn off the graph if the query is more than this many days. This is to protect overloading OpenSearch/Elasticsearch.
+    text: |
+      (Since 4.0.0) Automatically turn off the graph if the query is more than this many days. This is to protect overloading OpenSearch/Elasticsearch.
+      <br>
+      (Since 7.0.0-rc3) Set to -1 to never turn off the graph and map, even when searching All.
 
   - key: elasticsearchScrollTimeout
     value: 300
