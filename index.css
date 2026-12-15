@@ -626,6 +626,37 @@ pre.code-copy-wrap .code-copy-btn:hover {
   background-color: #ffffff;
 }
 
+/* table-sortable headers, see setupSortableTables in index.js */
+.table-sortable .sort-btn {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  background: none;
+  cursor: pointer;
+}
+.table-sortable .sort-btn:focus-visible {
+  outline: 2px solid var(--primary-theme-light-color);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+/* inline, not fa's inline-block, so the icon can't wrap away from the last word */
+.table-sortable .sort-icon {
+  display: inline;
+  margin-left: .35em;
+  opacity: .35;
+}
+/* header text with a hover definition */
+.table th [title] {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.table-sortable .sort-btn:hover .sort-icon,
+.table-sortable th[aria-sort] .sort-icon {
+  opacity: 1;
+}
+
 /* dark dropdown menu */
 .dropdown-menu {
   border-color: #242426;
@@ -1636,4 +1667,9 @@ ul.list-group.angle-list > li.list-group-item {
 .dark-theme .filter-box .filter-clear:hover,
 .dark-theme .filter-box .filter-clear:focus {
   color: #7fc4ff;
+}
+
+/* Keep licenses like Apache-2.0 from breaking at the hyphen */
+#fpcTable td:nth-child(2) {
+  white-space: nowrap;
 }

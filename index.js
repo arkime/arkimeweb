@@ -83,3 +83,111 @@ function setupCodeCopy () {
     pre.appendChild(btn);
   });
 }
+
+// Make tables with the table-sortable class sort by a column when its header is clicked.
+// yes/?/no, number and date columns sort by value, the rest as text; empty cells stay last.
+function setupSortableTables () {
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  const yesNo = new Map([['yes', 2], ['?', 1], ['no', 0]]);
+  const numRe = /^[-+]?(\d{1,3}(,\d{3})+|\d*)(\.\d+)?%?$/;
+  const dateRe = /^(\d{4}-\d{1,2}(-\d{1,2})?([ T][\d:.]+Z?)?|[a-z]{3,9}\.?( \d{1,2},?)? \d{4}|\d{1,2} [a-z]{3,9}\.? \d{4})$/i;
+
+  function columnKind (vals) {
+    vals = vals.filter((v) => v !== '');
+    if (!vals.length) { return 'text'; }
+    if (vals.every((v) => yesNo.has(v.toLowerCase()))) { return 'yesno'; }
+    if (vals.every((v) => /\d/.test(v) && numRe.test(v))) { return 'number'; }
+    if (vals.every((v) => dateRe.test(v) && !isNaN(Date.parse(v)))) { return 'date'; }
+    return 'text';
+  }
+
+  function sortKey (kind, v) {
+    if (v === '') { return null; }
+    if (kind === 'yesno') { return yesNo.get(v.toLowerCase()); }
+    if (kind === 'number') { return parseFloat(v.replace(/,/g, '')); }
+    if (kind === 'date') { return Date.parse(v); }
+    return v;
+  }
+
+  document.querySelectorAll('table.table-sortable').forEach((table) => {
+    if (!table.tHead || !table.tHead.rows.length || table.tBodies.length !== 1) { return; }
+    if (table.querySelector('.sort-btn')) { return; }
+    const body = table.tBodies[0];
+    const rows = Array.from(body.rows);
+    const ths = Array.from(table.tHead.rows[0].cells);
+
+    const cols = ths.map((th, c) => {
+      const vals = rows.map((row) => {
+        const cell = row.cells[c];
+        return cell ? (cell.dataset.sort ?? cell.textContent).trim() : '';
+      });
+      const kind = columnKind(vals);
+      return { kind, keys: vals.map((v) => sortKey(kind, v)) };
+    });
+
+    // Compare rows a and b on column c, null when either is empty
+    function compare (c, a, b) {
+      const { kind, keys } = cols[c];
+      if (keys[a] === null || keys[b] === null) { return null; }
+      return kind === 'text' ? collator.compare(keys[a], keys[b]) : keys[a] - keys[b];
+    }
+
+    let sortCol = -1;
+    let sortDir = 0;
+
+    function showSort () {
+      ths.forEach((th, c) => {
+        const icon = th.querySelector('.sort-icon');
+        if (!icon) { return; }
+        icon.classList.remove('fa-sort', 'fa-sort-asc', 'fa-sort-desc');
+        if (c === sortCol) {
+          th.setAttribute('aria-sort', sortDir > 0 ? 'ascending' : 'descending');
+          icon.classList.add(sortDir > 0 ? 'fa-sort-asc' : 'fa-sort-desc');
+        } else {
+          th.removeAttribute('aria-sort');
+          icon.classList.add('fa-sort');
+        }
+      });
+    }
+
+    function sortBy (c, dir) {
+      const order = rows.map((row, i) => i).sort((a, b) => {
+        const cmp = compare(c, a, b);
+        if (cmp === null) {
+          const aEmpty = cols[c].keys[a] === null;
+          const bEmpty = cols[c].keys[b] === null;
+          if (aEmpty !== bEmpty) { return aEmpty ? 1 : -1; }
+          return a - b;
+        }
+        // Ties keep the original row order in both directions
+        return cmp * dir || a - b;
+      });
+      order.forEach((i) => body.appendChild(rows[i]));
+      sortCol = c;
+      sortDir = dir;
+      showSort();
+    }
+
+    // Show the column the table already comes sorted by, if any
+    sortCol = cols.findIndex((col, c) => rows.every((row, i) => i === 0 || compare(c, i - 1, i) < 0));
+    sortDir = 1;
+
+    ths.forEach((th, c) => {
+      if (!th.textContent.trim()) { return; }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sort-btn';
+      while (th.firstChild) { btn.appendChild(th.firstChild); }
+      const icon = document.createElement('span');
+      icon.className = 'fa sort-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      btn.appendChild(icon);
+      th.appendChild(btn);
+      // Text sorts A-Z first, yes/no, numbers and dates biggest or newest first
+      btn.addEventListener('click', () => {
+        sortBy(c, c === sortCol ? -sortDir : (cols[c].kind === 'text' ? 1 : -1));
+      });
+    });
+    showSort();
+  });
+}
