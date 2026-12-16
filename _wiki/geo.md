@@ -79,7 +79,7 @@ Only the three that use the MaxMind record layout also work with Arkime 6 and ea
 | [ipinfo Lite](https://ipinfo.io/lite) | `ipinfo_lite.mmdb` | yes | no | yes, **same file** | no, 7.0.0+ | daily | yes, free signup | CC BY-SA 4.0 |
 | [GeoOpen](https://data.public.lu/en/datasets/geo-open-ip-address-geolocation-per-country-in-mmdb-format/) (CIRCL) | `GeoOpen-Country`, `GeoOpen-Country-ASN` | yes | no | yes with Country-ASN, **same file** | no, 7.0.0+ | irregular, roughly weekly | no | Open Data Commons Attribution |
 | [IP2Location LITE](https://lite.ip2location.com/) | DB1 country, DB11 country/region/city, ASN LITE | yes | yes, with DB11 | yes, separate file | **yes** | 1st and 15th of each month | free signup, or the no-signup [mirror](https://download.ip2location.com/lite/) | CC BY-SA 4.0, attribution required |
-{: .table .table-striped .table-sm }
+{: .table .table-striped .table-sm .table-sortable }
 </div>
 
 A rough guide:
@@ -108,7 +108,7 @@ Paying does not change which Arkime version can read the file, because the recor
 | ipinfo | [Core / Plus / Max](https://ipinfo.io/pricing) | city level geolocation, which Lite does not have at all | privacy and VPN detection, company and carrier context | no, 7.0.0+ |
 | IP2Location | [commercial editions](https://www.ip2location.com/buy-online) | city accuracy 80% versus 60%, >4M records versus >1M, full `1.2.3.4` resolution versus `1.2.3.x`, daily updates | usage type, mobile carrier, elevation, weather station, address type | **yes**, same layout as LITE |
 | GeoOpen | none, it is open data only | &mdash; | &mdash; | no, 7.0.0+ |
-{: .table .table-striped .table-sm }
+{: .table .table-striped .table-sm .table-sortable }
 </div>
 
 For Arkime specifically the honest summary is: if you only search on country and ASN, the free files are fine.
