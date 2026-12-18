@@ -33,8 +33,8 @@ Detections are for those who aren't running a separate tool yet, so the capture 
 We just want to make it easier for folks to get started: turn on a sample or write a rule, and its alerts show up beside the sessions that raised them.
 It also doesn't do everything a typical IDS does.
 Rules and Sigma rules match the fields Arkime already parses from each session, like hosts, URIs, user agents, certificates and DNS answers,
-so there's no payload matching, like the `content:` and `pcre:` keywords of Suricata and Snort rules.
-If you need that, run Suricata beside Arkime and let the Suricata plugin bring its alerts in.
+rather than the bytes, so they have no equivalent of the `content:` and `pcre:` keywords of Suricata and Snort rules.
+For payload matching use [Yara](#yara) or a hunt, both of which can raise detections, or run Suricata beside Arkime and let the Suricata plugin bring its alerts in.
 
 The page has three parts: [using detections](#for-users) for analysts, [setting them up](#for-admins) for admins
 and [writing detections](#for-creators) for rule and script authors.
@@ -199,8 +199,9 @@ New or changed `.so`, `.py` and `.lua` files load when capture restarts.
 disableDetections=myorg-scanner.py
 </pre>
 
-Detections also come from rules files in [rulesFiles](settings#rulesFiles) with `detect:` blocks, and from the
-[Suricata plugin](settings#suricata), whose alerts are detections unless `suricataDetections=false`.
+Detections also come from rules files in [rulesFiles](settings#rulesFiles) with `detect:` blocks, from the
+[Suricata plugin](settings#suricata), whose alerts are detections unless `suricataDetections=false`, from [Yara](#yara)
+unless [yaraDetections](settings#yaraDetections)`=false`, and from [Featherprint](#featherprint).
 
 With `--debug` capture logs each rule it loads, and at exit it logs how many detections it created, suppressed and dropped when any were dropped.
 
@@ -227,6 +228,27 @@ Rule | Severity | What it finds
 Internal and internet come from the `$internal` [system shortcut](#volume-and-retention), your organization's own networks like HOME_NET, and private address space until an admin sets it. Set it to your networks, public ranges included, so internal hosts on public addresses aren't seen as the internet.
 `arkime.exposed-remote-access` uses [protocols.confirmed](protocols#confirmed-protocols), so a scanner sending SMB or RDP to a port that never answers in that protocol, like a web server on 443, isn't counted.
 Capture reads DCE/RPC over TCP and inside unencrypted SMB named pipes, so `arkime.remote-execution` and `arkime.auth-coercion` don't see SMB3 sessions that are encrypted.
+
+### Featherprint
+{: .subsection }
+
+**(Since 7.0.0-rc3)** [Featherprint](featherprint), which tracks what is on your network, raises a detection for each device change it watches for, on the newest
+session that shows the change, so they triage like everything else. The Featherprint page's Detections tab opens them.
+
+A change only raises a detection when that IP's `alertOn*` flag is set in [[featherprint-subnet]](settings#featherprint-subnet), and it needs
+[detectionsDb](settings#detectionsDb) on. Without it only [featherprintNotifier](settings#featherprintNotifier) hears about changes.
+
+Rule | Severity | Raised when
+-----|----------|------------
+`featherprint.newIp` | info | An IP is seen for the first time
+`featherprint.newMac` | info | An IP is on a MAC for the first time
+`featherprint.changeMac` | medium | An IP moved to another MAC
+`featherprint.changeIp` | low | A MAC moved to another IP
+`featherprint.newName` | info | An IP has a name for the first time
+`featherprint.changeName` | low | An IP's name changed
+`featherprint.newService` | info | An IP offers a service it didn't before
+`featherprint.changeDevice` | medium | An IP's device type changed
+{: .table .table-bordered .table-striped }
 
 ### Where detections go
 {: .subsection }
@@ -512,6 +534,42 @@ Map more fields in [sigma-fields](settings#sigma-fields).
 A rule capture can't convert is skipped: one with an aggregation such as `count()`, a correlation or filter rule, keyword searches, a field with no Arkime field, or another modifier.
 Capture logs how many it skipped, `--debug` logs why for each one and the expression each loaded rule became.
 Only rules that look at network traffic are useful here, most of the public Sigma rules are for endpoint logs; check the license of rules you copy, the [SigmaHQ](https://github.com/SigmaHQ/sigma) ones use the Detection Rule License.
+
+### Yara
+{: .subsection }
+
+**(Since 7.0.0-rc3)** Yara is the one place capture matches payload bytes rather than parsed fields. Point [yara](settings#yara) at a rules file
+and every rule in it becomes a detection rule, with no extra wiring. Building capture needs Yara 4.0 or later.
+
+The rule's id is `yara.<rule name>`, or `yara.<namespace>.<rule name>` when it isn't in the default namespace. Everything else comes from the
+rule's `meta`, so a rule written for any other Yara tool already carries most of it:
+
+meta | Becomes
+-----|--------
+`description` | The detection's name, the rule's own name when there is none
+`severity` | `high`, `medium`, `low` or `info`
+`score` | Used when there is no usable `severity`: 80+ high, 60+ medium, under 40 info, otherwise low
+`category` | The category, the rule's first tag when there is none
+`reference`, `cve`, `mitre` | Carried onto the detection
+`sid`, `rev` | Carried onto the detection
+
+The matched strings are the evidence, each one's first match, up to ten. Private rules are skipped, since they never match on their own.
+
+```
+rule Cobalt_Strike_Beacon {
+  meta:
+    description = "Cobalt Strike beacon config"
+    severity    = "high"
+    category    = "malware"
+    mitre       = "T1071.001"
+  strings:
+    $a = { 00 01 00 01 00 02 }
+  condition:
+    $a
+}
+```
+
+Set [yaraDetections](settings#yaraDetections)`=false` to keep Yara tagging sessions the way it always has without raising anything.
 
 ### In Python
 {: .subsection }
