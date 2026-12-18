@@ -29,6 +29,7 @@
       title: Settings
       desc: Every configuration setting for capture, viewer, WISE, Cont3xt and Parliament, with defaults and versions.
     - url: /roles
+    - url: /featherprint
     - url: /protocols
     - url: /detections
     - url: /ja4
