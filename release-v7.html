@@ -72,6 +72,7 @@ title: V7!
 
             <p class="lead lead-lg text-justify mt-4 text-center">
               <a href="#dashboards" class="no-decoration">Dashboards</a>,
+              <a href="#detections" class="no-decoration">Detections</a>,
               <a href="#shark" class="no-decoration">Shark</a>,
               <a href="#featherprint" class="no-decoration">Featherprint</a>,
               <a href="#shareables" class="no-decoration">Shareable Layouts</a>,
@@ -91,15 +92,15 @@ title: V7!
 
             <div class="alert alert-warning lead text-center mt-4">
               <span class="fa fa-exclamation-triangle me-1"></span>
-              <strong>This is Arkime 7 RC2, a release candidate.</strong>
+              <strong>This is Arkime 7 RC3, a release candidate.</strong>
               Please try it out, but don't use it for important data yet, and expect possible breaking changes before the final 7.0 release.
             </div>
 
             <p class="text-center mt-4">
               <a role="button"
                 class="btn btn-lg btn-primary no-decoration"
-                href="https://github.com/arkime/arkime/releases/tag/v7.0.0-rc2">
-                🚀 Download Arkime 7.0.0-rc2 now! 🚀
+                href="https://github.com/arkime/arkime/releases/tag/v7.0.0-rc3">
+                🚀 Download Arkime 7.0.0-rc3 now! 🚀
               </a>
               <a role="button"
                 class="btn btn-lg btn-outline-primary no-decoration ms-2"
@@ -111,6 +112,7 @@ title: V7!
             <h3>Arkime 7 is our biggest release ever!</h3>
             <ul>
               <li><strong>69 built-in dashboards</strong> ready the moment you upgrade, one for nearly every protocol plus hunting and network health, built from more than 30 widget types you can mix into your own</li>
+              <li><strong>Detections</strong>: capture raises alerts from rules, Sigma rules, Yara, Python/Lua scripts and Suricata, and a Detections page to search and triage them, with default detections on from the start</li>
               <li><strong>Wireshark style dissection inside Arkime</strong>: the new Shark tab runs tshark on any session, right next to the details and packets</li>
               <li><strong>Featherprint</strong> passively fingerprints every device on your network and alerts when something new shows up or changes</li>
               <li><strong>No OpenSearch/Elasticsearch required</strong> (experimental): keep sessions in ClickHouse and everything else in Postgres or SQLite, or mix and match</li>
@@ -192,6 +194,12 @@ title: V7!
               <li class="mb-2"><strong>Stricter settings.</strong> Booleans must be true or false (not 0, 1 or False), <code>rotateIndex</code> must be one capture accepts, <code>freeSpaceG</code> must be a number or a percentage, and the hunt and tshark limits, timeouts and ports must be numbers in range.</li>
             </ul>
 
+            <ul>
+              <li class="mb-2"><strong>Building capture needs Yara 4.0 or later.</strong></li>
+              <li class="mb-2"><strong>Lua and Python scripts changed.</strong> Python scripts each run as their own module, <code>arkime_script_&lt;file name&gt;</code>, so they no longer share globals and <code>__name__</code> is not <code>"__main__"</code>, import another script by that name. Both can only register callbacks while they load, and Lua callback directions, HTTP constants and session ports are integers rather than floats, <code>80</code> not <code>80.0</code>. A Python memoryview can't be used after the callback it was given to returns, copy it with <code>bytes()</code>.</li>
+              <li class="mb-2"><strong>WISE and tagger matches on a forwarded IP no longer run special ops.</strong> A match on an X-Forwarded-For IP, or on an IP used as an HTTP Host or DNS name, still adds its tags and fields, but <code>_dontSaveSPI</code>, <code>_dropByDst</code> and the like only run for the session's own IPs.</li>
+            </ul>
+
             <h5 class="mt-4">AWS and S3</h5>
             <ul>
               <li class="mb-2"><strong>The s3 writer finds credentials like the readers.</strong> s3AccessKeyId, then AWS_ACCESS_KEY_ID, ~/.aws credentials/config (--profile), EKS, ECS and finally instance metadata, so a host with an instance role and AWS env variables or ~/.aws files now uses those. s3UseECSEnv is no longer needed.</li>
@@ -210,8 +218,8 @@ title: V7!
             </ul>
 
             <p class="lead lead-lg text-center mt-4 pt-4">
-              <a href="https://github.com/arkime/arkime/releases/tag/v7.0.0-rc2" class="no-decoration">
-                View a detailed list of all the changes and download Arkime 7.0.0-rc2 now!
+              <a href="https://github.com/arkime/arkime/releases/tag/v7.0.0-rc3" class="no-decoration">
+                View a detailed list of all the changes and download Arkime 7.0.0-rc3 now!
               </a>
             </p>
             <div class="text-center black-arkime">
@@ -266,6 +274,38 @@ title: V7!
 
       <hr>
       <div class="row d-flex align-items-start">
+        <div class="col-12 lead text-justify">
+          <h1 class="display-4 mb-3 dark-primary-theme-text hash-link-offset" id="detections">
+            Detections
+            <span class="fa fa-link small copy-link cursor-copy"
+              onclick="copyLink(this, 'release-v7')">
+            </span>
+          </h1>
+          <strong>New in RC3.</strong>
+          The capture you already run can now tell you when something is worth a look, instead of only answering questions you thought to ask.
+          A match becomes a detection with a severity, a message and the evidence, linked both ways to the sessions that raised it,
+          and the same thing seen again adds to a count instead of filling the page with copies.
+          A set of <a href="detections#default-detections">default detections</a> is on from the start, covering cleartext logins, SMBv1,
+          internal hosts answering RDP, VNC or telnet from the internet, PetitPotam and other DCE/RPC calls, and known bad certificates.
+          <br><br>
+          They come from wherever you already work: rules files, Sigma rules, Lua and Python scripts, C detections,
+          Suricata alerts, and <strong>Yara</strong>, whose rules become detection rules on their own, taking the name, severity, category,
+          reference, CVE and MITRE id from each rule's <code>meta</code>, with the matched strings as evidence.
+          Yara is the one place capture matches payload bytes rather than parsed fields.
+          <strong>Hunts and periodic queries</strong> can raise one too, so a search worth keeping becomes an alert rather than a tag to remember to check.
+          <strong>Featherprint</strong> raises them for device changes instead of keeping its own alerts.
+          <br><br>
+          The new Detections page searches, groups by rule and triages, everyone shares the same status and history, and
+          <a href="detections#tuning-rules">tuning</a> turns a rule down or off without editing the ruleset it came from.
+          Detections can also go to a local file in Suricata eve or ECS form, or be forwarded from the primary viewer to
+          a file, syslog, a webhook or a notifier, so one place gets the detections of every capture node.
+          See <a href="detections">Detections</a> for writing your own, and <a href="settings#detections">the settings</a> for where they go.
+          <img alt="Detections page" class="screenshot-img detections" />
+        </div>
+      </div>
+
+      <hr>
+      <div class="row d-flex align-items-start">
         <div class="col-lg-7 col-md-6 align-self-start">
           <img alt="Shark tab" class="screenshot-img" src="assets/v7-shark.png" style="border-radius: 10px;" />
         </div>
@@ -295,10 +335,10 @@ title: V7!
               onclick="copyLink(this, 'release-v7')">
             </span>
           </h1>
-          Know every device on your network.
+          Know every device on your network, see <a href="featherprint">Featherprint</a>.
           Featherprint passively fingerprints devices from the sessions Arkime already saves, using ARP, DHCP, DNS/mDNS, NBNS and SSDP, no extra sensors or scanning.
           For each subnet you watch it keeps a record per device: MAC and its history, hostnames, services, DHCP and SSDP attributes, and a rule-based classification like printer, smart TV or Raspberry Pi.
-          It records a change history and raises alerts when a new device appears or an existing one changes, and alerts can be acknowledged by the whole team, controlled by <a href="settings#featherprintAckRoles">featherprintAckRoles</a>.
+          It records a change history and, since RC3, raises a <a href="#detections">detection</a> when a new device appears or an existing one changes, triaged by the whole team on the Featherprint page's Detections tab like any other detection.
           Devices and alerts aren't filtered by a forced expression, so set <code>hideFeatherprint</code> on the users and roles that shouldn't see them.
           Any IP can also be fingerprinted on demand.
           Configure the ranges to watch in <a href="settings#featherprint-subnet">[featherprint-subnet]</a> and add your own classifier rules in <code>/opt/arkime/etc</code>, see <a href="settings#featherprintRulesFiles">featherprintRulesFiles</a>.
@@ -479,6 +519,9 @@ rules:
             <li>SPI Graph has a settings dialog with every option a dashboard widget has: metrics and aggregations, percentiles, warning and critical levels, bucket ranges, sort and refresh</li>
             <li>Saved graphs: save, share and load an SPI Graph graph, add it to a dashboard as a widget, or save any dashboard widget as a graph</li>
             <li>New Admin menu for Users, Roles, Banner and ES Admin, which moved to <code>/esadmin</code> and now needs the dbAdmin role</li>
+            <li>A shorter menu bar in every app: a System menu holds the admin pages and the viewer's Files, Stats and Upload, WISE's Config and Parliament's Settings, and a person menu at the top right holds Settings, History and the language picker, with a help note showing where the moved pages went</li>
+            <li>Hunting is one page with two tabs that say what they do: <strong>Search once</strong> for a packet hunt over a time range, and <strong>Keep watching</strong> for periodic queries and recurring hunts in one table. Periodic queries moved here from Settings, and recurring hunts keep searching new sessions until paused</li>
+            <li>A new hunt or watch picks its own expression and time range in its create form instead of inheriting the search bar, and either can raise a <a href="#detections">detection</a> for each session it matches, with its own name, severity and category, so a periodic query no longer needs tags to be useful</li>
             <li>Admins can set a banner for each app, with an optional expiry</li>
             <li>A prettier Stats page with resource meters and a capture centric node dashboard</li>
             <li>A new search on the Sessions page is 2 to 4 times faster, dashboards load 2 to 7 times faster, and refreshing, paging or re-sorting reuses the graph and map</li>
