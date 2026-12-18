@@ -232,7 +232,7 @@ Capture reads DCE/RPC over TCP and inside unencrypted SMB named pipes, so `arkim
 ### Featherprint
 {: .subsection }
 
-**(Since 7.0.0-rc3)** [Featherprint](featherprint), which tracks what is on your network, raises a detection for each device change it watches for, on the newest
+[Featherprint](featherprint), which tracks what is on your network, raises a detection for each device change it watches for, on the newest
 session that shows the change, so they triage like everything else. The Featherprint page's Detections tab opens them.
 
 A change only raises a detection when that IP's `alertOn*` flag is set in [[featherprint-subnet]](settings#featherprint-subnet), and it needs
@@ -538,7 +538,7 @@ Only rules that look at network traffic are useful here, most of the public Sigm
 ### Yara
 {: .subsection }
 
-**(Since 7.0.0-rc3)** Yara is the one place capture matches payload bytes rather than parsed fields. Point [yara](settings#yara) at a rules file
+Yara is the one place capture matches payload bytes rather than parsed fields. Point [yara](settings#yara) at a rules file
 and every rule in it becomes a detection rule, with no extra wiring. Building capture needs Yara 4.0 or later.
 
 The rule's id is `yara.<rule name>`, or `yara.<namespace>.<rule name>` when it isn't in the default namespace. Everything else comes from the

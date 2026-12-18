@@ -32,7 +32,7 @@ settings:
   - key: detectionsCreateRoles
     value: arkimeAdmin
     text: |
-      (Since 7.0.0-rc3) Which roles may turn on "raise a detection" for a hunt or a periodic query.
+      Which roles may turn on "raise a detection" for a hunt or a periodic query.
       A user who loses the role does not quietly keep raising them: their running hunts are paused
       with an error naming this setting.
 
