@@ -246,6 +246,16 @@ settings:
       (Since 5.3.0) The maximum number of sessions that can be queried at once.
       This is to prevent users from accidentally querying too many sessions.
 
+  - key: postPcapFetch
+    value: "false"
+    text: |
+      Ask other nodes for session pcap with a POST whose body carries the session, instead of a GET
+      that makes the other node look the session up again.
+      The endpoint is s2s only and trusts the file and offsets in the body, so the node serving the
+      pcap needs no read access to the sessions in the database.
+      Useful when a sensor's viewer is deliberately kept away from the database, see
+      <a href="permissions">Database Permissions</a>.
+
   - key: clusterDefault
     value: EMPTY
     text: |
@@ -331,13 +341,6 @@ settings:
       (Since 7.0.0) When true the Featherprint monitor builds device records and alerts for the ranges in
       <a href="#featherprint-subnet">[featherprint-subnet]</a>. It only runs on the
       <a href="#cronQueries">cronQueries</a> viewer. When false only on demand lookups from the Featherprint page work.
-
-  - key: featherprintAckRoles
-    value: arkimeAdmin
-    text: |
-      (Since 7.0.0) Comma separated list of roles allowed to acknowledge or unacknowledge Featherprint alerts.
-      The ack state is shared by everyone.
-      Featherprint devices and alerts aren't filtered by a forced expression, so set hideFeatherprint on the users and roles that shouldn't see them.
 
   - key: featherprintNotifier
     value: EMPTY

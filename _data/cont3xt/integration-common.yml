@@ -24,6 +24,15 @@ settings:
     value: EMPTY
     text: (Since 5.0) List of roles that the user must have to use the integration. Use this if some integrations should be limited to certain users.
 
+  - key: searchUrls
+    value: EMPTY
+    text: |
+      JSON that replaces the links this integration's card offers for an indicator.
+      An array of <code>{"url": ..., "itypes": [...], "name": ...}</code>, where <code>itypes</code>
+      picks which indicator types the link shows for and <code>%{query}</code> is replaced with the
+      indicator, for example
+      <code>[{"url":"https://crt.sh/?q=%{query}","itypes":["domain"],"name":"Search crt.sh for %{query}"}]</code>.
+
   - key: userAgent
     value: "[cont3xt].userAgent"
     text: (Since 5.0) The http userAgent to use for any requests this integration makes

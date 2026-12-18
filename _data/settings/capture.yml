@@ -330,6 +330,17 @@ settings:
     text: |
       Set the Yara Fast Mode flag.
 
+  - key: yaraDetections
+    value: "true"
+    text: |
+      (Since 7.0.0-rc3) A Yara match also raises a <a href="detections">detection</a>.
+      Each Yara rule is its own detection rule, named by its <code>meta description</code>, and the
+      rule's <code>meta severity</code> (a level, or a 0-100 score, low when it has neither),
+      <code>category</code> (or the rule's first tag), <code>reference</code>, <code>cve</code>,
+      <code>mitre</code>, <code>sid</code> and <code>rev</code> are carried onto the detection,
+      with the matched strings as evidence.
+      Set to false to keep Yara tagging sessions without raising anything.
+
   - key: enablePacketLen
     value: "false"
     text: |
