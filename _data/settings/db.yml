@@ -10,7 +10,7 @@ before: |
     <thead><tr><th>Database</th><th>Holds</th><th>Setting, then fallbacks</th><th>Supports</th></tr></thead>
     <tbody>
       <tr><td>Sessions</td><td>The session metadata (SPI) capture writes</td><td><a href="#sessionsDbUrl">sessionsDbUrl</a>, dbUrl, elasticsearch</td><td>OpenSearch/Elasticsearch, ClickHouse 26.3+, <a href="arkstore">arkstore</a></td></tr>
-      <tr><td>Cluster</td><td>stats, dstats, files, fields, sequence, hunts, periodic queries, history and Featherprint</td><td><a href="#dbUrl">dbUrl</a>, elasticsearch</td><td>OpenSearch/Elasticsearch, Postgres, SQLite (since 7.0.0-rc4)</td></tr>
+      <tr><td>Cluster</td><td>stats, dstats, files, fields, sequence, hunts, periodic queries, history and Featherprint</td><td><a href="#dbUrl">dbUrl</a>, elasticsearch</td><td>OpenSearch/Elasticsearch, Postgres, SQLite (since 7.0.0-rc4, not on RHEL 9)</td></tr>
       <tr><td>Users</td><td>Users, roles, views, shortcuts, shareables, notifiers and parliament</td><td><a href="#usersDbUrl">usersDbUrl</a>, usersUrl, usersElasticsearch, dbUrl, elasticsearch</td><td>OpenSearch/Elasticsearch, Postgres, SQLite</td></tr>
       <tr><td>Cont3xt</td><td>Cont3xt link groups, views, overviews and audit history</td><td>cont3xt <a href="#cont3xt-db-dbUrl">dbUrl</a>, elasticsearch</td><td>OpenSearch/Elasticsearch, Postgres, SQLite</td></tr>
     </tbody>
@@ -18,6 +18,9 @@ before: |
   <p>
     Url schemes: <code>http(s)://</code>, <code>elasticsearch(s)://</code> or <code>opensearch(s)://</code> for OpenSearch/Elasticsearch,
     <code>clickhouse(s)://</code> or <code>chttp(s)://</code> for ClickHouse, <code>postgres(ql)://</code> for Postgres, <code>sqlite://</code> for SQLite and <code>arkstore:///dir</code> for <a href="arkstore">arkstore</a>.
+    Capture needs SQLite 3.35 or newer to write a <code>sqlite://</code> <a href="#dbUrl">dbUrl</a>, so the RHEL 9 packages are built
+    without it &mdash; use Postgres there, see <a href="arkstore#rhel-9-and-sqlite">RHEL 9 and SQLite</a>. A <code>sqlite://</code>
+    <a href="#usersDbUrl">usersDbUrl</a> or Cont3xt <a href="#cont3xt-db-dbUrl">dbUrl</a> works everywhere.
     <a href="#dbPlugins">dbPlugins</a> can add more, the MongoDB and MySQL plugins in <code>capture/plugins/mongodb</code> and <code>capture/plugins/mysqldb</code> are examples.
     Capture, viewer, multies and the tools all read these settings, so set them in <code>[default]</code>.
   </p>

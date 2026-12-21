@@ -112,7 +112,7 @@ that rate set [arkstoreMergeRows](settings#arkstoreMergeRows) for the memory you
 There is nothing to install. arkstore comes with Arkime, so the packages and the
 [Docker image](docker#arkime-7-with-no-external-databases) already have it. (Building from source yourself? `easybutton-build.sh` and the
 top level `make install` build it too, given SQLite 3.22 or later &mdash; 3.35 or later if you also want a `sqlite://`
-[dbUrl](settings#dbUrl).)
+[dbUrl](settings#dbUrl), see [RHEL 9 and SQLite](#rhel-9-and-sqlite).)
 
 Sessions in arkstore, everything else in the cluster you already run:
 
@@ -132,6 +132,12 @@ dbUrl=sqlite:///opt/arkime/db/arkime.sqlite
 rootPlugins=arkstore.so
 ```
 
+<div class="alert alert-warning" markdown="1">
+<span class="fa fa-exclamation-triangle me-1"></span>
+**On RHEL 9 the second example won't work**, see [RHEL 9 and SQLite](#rhel-9-and-sqlite) &mdash; use Postgres for `dbUrl` there and keep
+the sessions in arkstore.
+</div>
+
 The url names a local directory, which is created if it isn't there. [usersDbUrl](settings#usersDbUrl) falls back to `dbUrl`, so the second
 example keeps the users in the same SQLite file. The SQLite and Postgres tables are created by the apps the first time they start, so there
 is no `db.pl init` step; `db.pl` is for OpenSearch/Elasticsearch only. Capture, the viewer, multies and the tools all read these settings,
@@ -139,6 +145,29 @@ so set them in `[default]`.
 
 Capture, the viewer and the tools must all be given the same urls, and the ES Admin page and the ES health and stats tabs are only shown
 when OpenSearch/Elasticsearch is used.
+
+### RHEL 9 and SQLite
+{: .subsection }
+
+**arkstore works on RHEL 9 and its rebuilds. A `sqlite://` [dbUrl](settings#dbUrl) does not.**
+
+Capture needs SQLite 3.35 or later to write the cluster database; RHEL 9 ships 3.34.1, so the el9 packages are built with that turned
+off. Everything arkstore needs is there &mdash; it wants 3.22, and the el9 packages carry `arkstore.so`, `arkstore.node` and
+`arkstoretool` like every other target &mdash; and a `sqlite://` [usersDbUrl](settings#usersDbUrl) or
+[Cont3xt dbUrl](settings#cont3xt-db-dbUrl) is fine too, because only capture's writing needs the newer SQLite.
+
+So on RHEL 9, keep the sessions in arkstore and point `dbUrl` at Postgres, which is small enough to sit on the same machine, or at the
+OpenSearch/Elasticsearch you already run:
+
+```
+[default]
+sessionsDbUrl=arkstore:///opt/arkime/arkstore-data
+dbUrl=postgresql://arkime:password@localhost:5432/arkime
+rootPlugins=arkstore.so
+```
+
+Any other platform whose SQLite is older than 3.35 behaves the same way. The [Docker image](docker#arkime-7-with-no-external-databases)
+is built on Debian and is not affected.
 
 ### Settings
 {: .subsection }
