@@ -28,7 +28,7 @@ arkstore keeps your sessions on the Arkime machine itself. There is no cluster t
 have holds months where it used to hold weeks.
 
 Searches get quicker, because nothing leaves the machine. The 69 built-in dashboards that take half a minute against
-OpenSearch/Elasticsearch come back in **about a second**, on a quarter of the memory.
+OpenSearch/Elasticsearch come back in **about a second**, on about a third of the memory.
 
 Point [sessionsDbUrl](settings#sessionsDbUrl) at a directory and the sessions go there. Everything else &mdash; files, stats, fields, hunts,
 history, Featherprint, users &mdash; stays wherever [dbUrl](settings#dbUrl) points, which can still be the cluster you run today. Point
@@ -72,7 +72,7 @@ Everything below is a real difference from OpenSearch/Elasticsearch, not a rough
   running capture. The [caches](#settings) are what bound it.
 * **Sorting by anything but time stops at 2,000,000 sessions.** Sorted by time, or unsorted, a search or export can page through any
   number. Sorted by another field it pages with from and size up to two million, then fails with a result window error, as
-  OpenSearch/Elasticsearch does at its own limit.
+  OpenSearch/Elasticsearch does at its own limit. The other [limits](#limits) are listed below.
 * **A few numbers don't see what you added later.** Tags, hunt hits and detections added after a session was captured count everywhere you
   would expect: searching, filtering, grouping, exporting and session detail all see them. A handful of graph numbers &mdash; histograms,
   sorting, percentiles, and the smallest and largest value inside a group &mdash; read the session as capture wrote it, so a group's
@@ -80,7 +80,7 @@ Everything below is a real difference from OpenSearch/Elasticsearch, not a rough
 * **It is new.** OpenSearch/Elasticsearch has been Arkime's database for over a decade; arkstore arrived in 7.0.0-rc4. It is tested on every
   commit and has run on real sensor traffic, but it has not been run everywhere, for years, the way the other has.
 
-How big is proven? A year of the sensor below &mdash; 120M sessions in 15 GB &mdash; ran every built-in dashboard twice on a viewer limited
+How big is proven? A year of the sensor in the table below &mdash; 120M sessions in 15 GB &mdash; ran every built-in dashboard twice on a viewer limited
 to 4 GB of memory, and never used 3. More than that should work the same way but hasn't been run yet, and a search across a whole year is
 still a search across a whole year: the heaviest dashboards take tens of seconds the first time.
 
@@ -103,7 +103,7 @@ Same sessions, same fields, same searches. The difference is that arkstore only 
 extra copies a general purpose search engine keeps to answer anyone's.
 
 It takes sessions about as fast as you can give them: around 30,000 a second when loading a backup, and around 21,000 a second when copying
-from Elasticsearch. One capture writing up to about 5,000 sessions a second should be fine, though we haven't run that rate for days; at
+from OpenSearch/Elasticsearch. One capture writing up to about 5,000 sessions a second should be fine, though we haven't run that rate for days; at
 that rate set [arkstoreMergeRows](settings#arkstoreMergeRows) for the memory you have.
 
 ## Turning it on
@@ -141,10 +141,8 @@ the sessions in arkstore.
 The url names a local directory, which is created if it isn't there. [usersDbUrl](settings#usersDbUrl) falls back to `dbUrl`, so the second
 example keeps the users in the same SQLite file. The SQLite and Postgres tables are created by the apps the first time they start, so there
 is no `db.pl init` step; `db.pl` is for OpenSearch/Elasticsearch only. Capture, the viewer, multies and the tools all read these settings,
-so set them in `[default]`.
-
-Capture, the viewer and the tools must all be given the same urls, and the ES Admin page and the ES health and stats tabs are only shown
-when OpenSearch/Elasticsearch is used.
+so set them in `[default]`, where capture, the viewer, the multies and the tools all get the same ones. The ES Admin page and the ES
+health and stats tabs are only shown when OpenSearch/Elasticsearch is used.
 
 ### Who can read it
 {: .subsection }
@@ -189,22 +187,6 @@ rootPlugins=arkstore.so
 Any other platform whose SQLite is older than 3.35 behaves the same way. The [Docker image](docker#arkime-7-with-no-external-databases)
 is built on Debian and is not affected.
 
-### Limits
-{: .subsection }
-
-A sensor, or anyone who can send it traffic, decides much of what a session holds, so arkstore bounds what one session, search or
-change can be. The numbers are mostly OpenSearch's own defaults, and each is refused with an error that says which one you hit:
-
-* **Tagging stops at 1,000 at once.** Tag more than that in one go and nothing is tagged &mdash; "At most 1,000 tags can be added or
-  removed at once". Do it in batches. A single session also can't pass 10,000 tags; one that already has them is skipped quietly, and
-  the request still says it worked, so a session you have tagged thousands of times may not take a new one.
-* **A session is stored up to 10,000 fields, 262,144 values and arrays of 65,536.** Past that the session isn't stored, the rest of the
-  bulk still is. [esProxy](esproxy)'s tee drops a session over 16 MB.
-* **Searches are bounded too.** A regexp or wildcard (or a prefix on a field that isn't a keyword) stops at 1,000 characters, a match at
-  1,024 words, a list or shortcut at 65,536 values, and `_source` at 1,024 patterns. A regexp that would backtrack too much is run a
-  slower way instead of failing; only a back reference past the limit gives up with "regexp is too costly".
-* **A sensor can't name a field** `_id`, `node`, `firstPacket`, `lastPacket`, `index`, or anything starting with `_`.
-
 ### Settings
 {: .subsection }
 
@@ -220,10 +202,27 @@ Capture's writer and the viewer's searches have their own settings, all of them 
 default, the same idea as an index's `refresh_interval`. Waiting is what makes repeated searches cheap, so lower it only if you need
 captured-a-moment-ago sessions to show up at once.
 
+## Limits
+{: .subsection-header }
+
+A sensor, or anyone who can send it traffic, decides much of what a session holds, so arkstore bounds what one session, search or
+change can be. The numbers are mostly OpenSearch's own defaults, and each is refused with an error that says which one you hit:
+
+* **Tagging stops at 1,000 at once.** Tag more than that in one go and nothing is tagged &mdash; "At most 1,000 tags can be added or
+  removed at once". Do it in batches. A single session also can't pass 10,000 tags; one that already has them is skipped quietly, and
+  the request still says it worked, so a session you have tagged thousands of times may not take a new one.
+* **A session is stored up to 10,000 fields, 262,144 values and arrays of 65,536.** Past that the session isn't stored, the rest of the
+  bulk still is. [esProxy](esproxy)'s tee drops a session over 16 MB.
+* **Searches are bounded too.** A regexp or wildcard (or a prefix on a field that isn't a keyword) stops at 1,000 characters, a match at
+  1,024 words, a list or shortcut at 65,536 values, and `_source` at 1,024 patterns. A regexp that would backtrack too much is run a
+  slower way instead of failing; only a back reference past the limit gives up with "regexp is too costly".
+* **A sensor can't name a field** `_id`, `node`, `firstPacket`, `lastPacket`, `index`, or anything starting with `_`.
+* **Sorting by anything but time stops at 2,000,000 sessions**, as described above.
+
 ## Expiring old sessions
 {: .subsection-header }
 
-Old sessions go on their own. The viewer deletes sessions older than [arkstoreExpireDays](settings#arkstoreExpireDays), **a year** by
+Old sessions go away on their own. The viewer deletes sessions older than [arkstoreExpireDays](settings#arkstoreExpireDays), **a year** by
 default, checking once an hour. There is no cron entry to write and no [db.pl expire](settings#db) to remember.
 
 Keep less, or more:
