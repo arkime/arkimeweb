@@ -105,10 +105,12 @@ elasticsearch=http://oldes:9200
 elasticsearch=http://newes:9200
 </pre>
 
-Since 7.0.0 the tee section can also set <code>sessionsDbUrl</code> to copy the sessions the sensors send into a ClickHouse or <a href="settings#dbPlugins">dbPlugins</a> sessions database, the same way capture writes them there.
-This lets you fill a new ClickHouse sessions database from existing sensors while viewers keep reading OpenSearch/Elasticsearch.
-Create the ClickHouse table first with <code>/opt/arkime/db/ch.pl &lt;url&gt; init</code>.
-The tee section also takes <code>prefix</code> (defaults to the main prefix), <code>maxBatchBytes</code> (defaults to 4MB) and the database's own settings, like <a href="settings#clickhouseDatabase">clickhouseDatabase</a> or <a href="settings#clickhouseUser">clickhouseUser</a>.
+Since 7.0.0 the tee section can also set <code>sessionsDbUrl</code> to copy the sessions the sensors send into a ClickHouse,
+<a href="arkstore">arkstore</a> (since 7.0.0-rc4) or <a href="settings#dbPlugins">dbPlugins</a> sessions database, the same way capture writes them there.
+This lets you fill a new sessions database from existing sensors while viewers keep reading OpenSearch/Elasticsearch, which is how you
+<a href="arkstore#moving-without-a-gap">move to one</a> without a gap.
+Create the ClickHouse table first with <code>/opt/arkime/db/ch.pl &lt;url&gt; init</code>; an arkstore directory is created for you.
+The tee section also takes <code>prefix</code> (defaults to the main prefix), <code>maxBatchBytes</code> (defaults to 4MB) and the database's own settings, like <a href="settings#clickhouseDatabase">clickhouseDatabase</a> or <a href="settings#clickhouseUser">clickhouseUser</a>, or the <a href="settings#arkstore">arkstore capture settings</a>, so give esProxy the memory <code>arkstoreMergeRows</code> needs.
 Hunt updates from sensor viewers are copied too.
 <pre>
 [default]
