@@ -5,9 +5,20 @@ description: "Use Lua with Arkime, the capture Lua plugin API for classifiers, p
 layout: wiki
 permalink: "/lua"
 copyLink: True
+tocClosed: True
 ---
 
-<div class="full-height-and-width-container with-footer p-3" markdown="1">
+- TOC
+{:toc}
+{: .left-nav .d-none .d-sm-block .with-footer .wiki-toc }
+
+<div class="collapse-btn d-none d-sm-block"
+  onclick="toggleToc()">
+  <span class="fa fa-angle-double-left">
+  </span>
+</div>
+
+<div class="full-height-container with-footer p-3" markdown="1">
 
 # Lua
 {: .section-header.mt-1 }
@@ -34,10 +45,10 @@ Simple lua integration, currently experimental.  It supports (with more coming a
 * Packets/Sessions are consistently load balanced, so a 5 tuple will hit the same thread/lua interpreter
 * All interpreters load the same lua files configured by `luaFiles`
 * A lua file that fails to load is logged and skipped, capture keeps running
-* If any script registers a packet callback, each reader thread also gets its own lua interpreter that loads the same lua files, since packets haven't been assigned to a packet thread yet. In those interpreters only the packet callbacks are used, the other register functions do nothing.
+* If any script registers a packet callback, each reader thread also gets its own lua interpreter that loads the same lua files, since packets haven't been assigned to a packet thread yet. In those interpreters only the packet callbacks are used, the other register functions do nothing and ArkimeHttpService.new gives a service whose requests return false.
 * The register functions, ArkimeSession.http_on, ArkimePacket.set_ethernet_cb/set_ip_cb and Arkime.field_define can only be called while a script is loading. Since 7.0 calling them from a callback is an error.
 
-# Upgrading scripts from 6.x
+## Upgrading scripts from 6.x
 
 * Callback directions, the ArkimeSession.HTTP constants and session.srcPort / session.dstPort are integers instead of floats, so they print as `80` and not `80.0`. Check anything that builds strings or table keys from them.
 * The register functions are an error when they are called from a callback. They used to be ignored on every thread but the first.
@@ -47,7 +58,7 @@ Simple lua integration, currently experimental.  It supports (with more coming a
 * session:decr_outstanding() without a session:incr_outstanding() before it is an error.
 * The plugin uses the lua package of the OS, which can be a newer lua than the 5.3.6 that was built into the 6.x packages.
 
-# Example
+## Example
 
 Every TCP and UDP session, not just the ones of a protocol capture knows: save each flag seen and tag which side sent it.
 
@@ -80,7 +91,7 @@ ArkimeSession.register_udp_classifier("flag", 0, "", "flag_classify")
 ```
 
 
-# Callbacks
+## Callbacks
 
 ### classifyFunction(session, str, direction)
 
@@ -149,7 +160,14 @@ Generic save callback function
 * session = A ArkimeSession object
 * final = boolean if this is the final save or not
 
-# Arkime
+### eventFunction(session, ...)
+
+Event callback function, registered with Arkime.on
+
+* session = A ArkimeSession object
+* ... = the event's arguments in the order the Events table lists them, the function can leave off the ones after the last it uses. A string or bytes argument is a lua string, a number argument an integer.
+
+## Arkime
 
 ### Arkime.expression_to_fieldId(fieldExpression)
 
@@ -174,6 +192,65 @@ Read a setting from the Arkime config, the same way capture does: the node's sec
 * default = optional, what to return when the setting isn't set
 * returns = the value as a string, or default (nil if not given) when the setting isn't set
 
+### Arkime.on(event, filters, eventFunction)
+
+Call a function each time a parser fires an event. Can only be called while the script is being loaded. Added in 7.0.
+
+* event = the name of the event, see Events below
+* filters = optional table of event argument name to the value it must have, checked before lua is called, strings ignoring case. Example {name = "content-range"}
+* eventFunction = the lua function to call, it should implement the eventFunction signature above. It gets every argument of the event, in order.
+
+#### Events
+
+| Event | Arguments |
+|---|---|
+| http.request | method, target, uri_path, host_http, version, num |
+| http.request.header | name, value |
+| http.request.part_header | name, value, part |
+| http.request.done | bodylen_src, num |
+| http.response | statuscode, version, num, statusmsg |
+| http.response.header | name, value |
+| http.response.part_header | name, value, part |
+| http.response.done | statuscode, bodylen_dst, num |
+| dns.query | query_host, query_type, query_class, opcode |
+| dns.answer | answer_name, answer_type, value, answer_ttl |
+| dns.response | query_host, query_type, status, answers |
+| tls.client_hello | host_http, ja4 |
+| tls.server_hello | version, cipher |
+| tls.certificate | subject_cn, issuer_cn, notbefore, notafter, self_signed, ca, hash, der |
+| session.new | |
+| session.established | |
+| session.close | state, databytes_src, databytes_dst, length |
+| tcp.syn | synack, window, options, ip_options |
+
+The handler gets the arguments in this order, whatever it names its parameters, and new arguments are only ever added at the end. Filters use the names: an argument that holds the same value as a session field is named after it, the field expression without the protocol and with _ for . (uri_path is http.uri.path, host_http is host.http, query_type is dns.query.type), the rest have names of their own. A filter on an argument the event doesn't have stops capture at start up.
+
+HTTP/1 and HTTP/2 fire the same http events, the part_header events are only HTTP/1, and statusmsg is empty for HTTP/2, which has no status message. Request events only come from the session's client, the source, and response events only from its server once the client sent a request, so neither side can make the other's events. For HTTP/2 version is "2" and :authority is a host request header. A header name is as it was sent, HTTP/2 sends them lowercase, and a filter on it ignores case. target is the request target as sent, path and query. num counts the requests of the session, a response has the num of its request. dns.answer fires once for each record of the answer section, value is the address, name or first text, and answers counts them. notbefore and notafter are ms like the fields, tls.certificate fires for each certificate of the chain in order, hash is its sha1 and der the certificate's bytes. session.close fires before the session is saved, the last chance to raise a detection for it: state is attempt, rejected, established, closed, reset, partial or none (not tcp), and length is in ms. tcp.syn fires for each SYN from the client and SYN-ACK from the server, synack is 1 for a SYN-ACK and options is the raw TCP options and ip_options the raw IPv4 options, empty for IPv6, they can't be filtered on.
+
+### Arkime.detection_define(id, attrs)
+
+Define a detection rule for session:detect. Can only be called while the script is being loaded, calling it from a callback is an error. The same id returns the same rule. Added in 7.0.
+
+* id = the rule id, letters, digits and ._-: only
+* attrs = a table of name, severity ("high", "medium", "low", "info"), category, ruleset, reference, cve and mitre (a string or a list), scope ("session", "src", "dst", "pair", "global"), suppress (seconds a repeat with the same key only counts), sid, rev, session (false to not add the detection.* fields to the session) and tag. Can also be a "key:value;key:value" string.
+* returns = the rule
+
+### Arkime.counter(name, window, maxKeys)
+
+Define a counter that every packet thread and script shares, a key counts what was added in the last window seconds of packet time, the window slides a tenth of it at a time. Can only be called while the script is being loaded, calling it from a callback is an error. The same name returns the same counter. Added in 7.0.
+
+* name = the counter name
+* window = seconds counted back from the session's last packet
+* maxKeys = optional, most keys kept, default 100000
+* returns = the counter for session:count and session:count_unique
+
+### Arkime.nets(spec)
+
+Make a set of networks for session:in_nets. Can only be called while the script is being loaded. Added in 7.0.
+
+* spec = ips, cidrs and $shortcut names separated by ; or , for example "$internal;192.0.2.0/24". Only system ip shortcuts are used, and a set follows its shortcuts as they change. $internal is private address space until an admin sets it.
+* returns = the set
+
 ### Arkime.VERSION
 
 The Arkime version as a string. Added in 7.0.
@@ -186,7 +263,7 @@ The Arkime install prefix, usually /opt/arkime. Added in 7.0.
 
 The Arkime API version number from arkime.h. Added in 7.0.
 
-# ArkimeData
+## ArkimeData
 
 A ArkimeData object is a wrapper for a C string that has access to pcre and other commands.  The main purpose is so we don't have to copy strings back and forth from lua and C.  The object can NOT be saved in a table or used in a closure directly, however a :copy version can be. It will throw an error if this rule is violated.
 
@@ -257,7 +334,7 @@ Make a copy of a ArkimeData for later use, such as in a table or in a closure
 * returns = a copy of the ArkimeData
 
 
-# ArkimeSession
+## ArkimeSession
 
 Since 7.0 a session is the same ArkimeSession object in every callback, so it can be compared and used as a table key.
 The object can be kept, but the session is freed after its final save. Since 7.0 using the object after that is an error, "null ArkimeSession", before 7.0 it could crash capture.
@@ -427,6 +504,39 @@ Return a table that can be used to set/get lua variables to share state across a
 
 * returns = a lua table
 
+### session:in_nets(nets, which)
+
+Is an address of the session in a set of networks. Added in 7.0.
+
+* nets = what Arkime.nets returned
+* which = "src" or "dst"
+* returns = boolean
+
+### session:detect(rule, message, evidence, identifier)
+
+Raise a detection. It is saved to the detections table and file, and its id and rule are added to the session. A session scope rule is only raised once for each session and identifier, other scopes are deduplicated by key in the rule's suppress window and only count repeats. Added in 7.0.
+
+* rule = what Arkime.detection_define returned
+* message = optional, the text for the analyst, the rule name when nil
+* evidence = optional table of string, number, boolean or list values, saved with the detection
+* identifier = optional, what makes this detection different from others of the same rule, part of the key
+* returns = true when it was saved or counted as a repeat, false when it was dropped
+
+### session:count(counter, key, inc)
+
+Add to a key of a counter at the time of the session's last packet. Added in 7.0.
+
+* counter = what Arkime.counter returned
+* key = string
+* inc = optional, default 1
+* returns = the key's count in the window that ends then
+
+### session:count_unique(counter, key, value)
+
+Add a value to the distinct values of a key of a counter at the time of the session's last packet, at most 10000 values are kept for a key. Added in 7.0.
+
+* returns = how many different values the key has in the window that ends then
+
 ### session.ipProtocol
 
 Returns a string containing the protocol.
@@ -448,7 +558,7 @@ Returns the source port as a number.
 Returns the destination port as a number.
 
 
-# ArkimeParserBuf
+## ArkimeParserBuf
 
 The buffer of a session:register_parser_buf parser, it is passed to the parserBufFunction. Added in 7.0.
 
@@ -467,7 +577,7 @@ Like parserBuf:del, except length can be more than what is in the buffer, the re
 * length = number of bytes to skip
 
 
-# ArkimePacket
+## ArkimePacket
 
 Packet callbacks see packets on the reader threads before capture knows which session they belong to, so there is no ArkimeSession yet. Added in 7.0.
 
@@ -492,7 +602,7 @@ Continue processing the packet as if it had this ethertype
 * offset = how many bytes of the packetFunction's str to skip, the ethernet payload starts there
 * type = the ethertype of the data at offset, for example 0x0800 for IPv4
 * description = a short name used in logs
-* returns = the result to return from the packetFunction
+* returns = the result to return from the packetFunction. For ArkimePacket.DONT_PROCESS_OR_FREE capture has the packet now, like an IP fragment it is holding, so the packet can't be used after and the packetFunction returns that whatever it returns
 
 ### packet:run_ip_cb(offset, type, description)
 
@@ -501,7 +611,7 @@ Continue processing the packet as if it had this ip protocol
 * offset = how many bytes of the packetFunction's str to skip, the ip payload starts there
 * type = the ip protocol number of the data at offset
 * description = a short name used in logs
-* returns = the result to return from the packetFunction
+* returns = the result to return from the packetFunction, the same as packet:run_ethernet_cb
 
 ### packet:get(field)
 
@@ -516,6 +626,7 @@ Change a value of the packet
 
 * field = one of etherOffset, outerEtherOffset, outerIpOffset, outerv6, payloadLen, payloadOffset, tunnel, v6, vlan, vni
 * value = the integer value
+* When the packetFunction returns ArkimePacket.DO_PROCESS the packet's offsets have to leave its ip header, and for tcp, udp and sctp its own header, inside the packet, otherwise it is marked corrupt
 
 ### Return values
 
@@ -524,10 +635,10 @@ Change a value of the packet
 * ArkimePacket.UNKNOWN_ETHER = unknown ethertype
 * ArkimePacket.UNKNOWN_IP = unknown ip protocol
 * ArkimePacket.DONT_PROCESS = don't process the packet, it can be freed
-* ArkimePacket.DONT_PROCESS_OR_FREE = don't process or free the packet
+* ArkimePacket.DONT_PROCESS_OR_FREE = don't process or free the packet, only for passing on what packet:run_ethernet_cb or packet:run_ip_cb returned. Returned for a packet they didn't take it is logged and treated as ArkimePacket.DONT_PROCESS
 
 
-# ArkimeHttpService
+## ArkimeHttpService
 
 ### ArkimeHttpService.new(hostports, maxConnections, maxRequests)
 

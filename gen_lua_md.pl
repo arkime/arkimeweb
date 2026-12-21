@@ -17,9 +17,20 @@ description: "Use Lua with Arkime, the capture Lua plugin API for classifiers, p
 layout: wiki
 permalink: "/lua"
 copyLink: True
+tocClosed: True
 ---
 
-<div class="full-height-and-width-container with-footer p-3" markdown="1">
+- TOC
+{:toc}
+{: .left-nav .d-none .d-sm-block .with-footer .wiki-toc }
+
+<div class="collapse-btn d-none d-sm-block"
+  onclick="toggleToc()">
+  <span class="fa fa-angle-double-left">
+  </span>
+</div>
+
+<div class="full-height-container with-footer p-3" markdown="1">
 
 # Lua
 {: .section-header.mt-1 }
@@ -53,9 +64,11 @@ foreach my $line (@lines) {
         next;
     }
 
-    # The README's sections are the page's top level, the functions stay where they are
+    # The README's sections sit a level under the page title, so the functions
+    # below them nest a third level in the TOC. Promoting them to the top level
+    # leaves no level between, and kramdown collapses the functions up into it.
     if ($line =~ /^## (.*?):?$/) {
-        $line = "# $1";
+        $line = "## $1";
     } elsif ($line =~ /^(To use|How it works):$/) {
         $line = "## $1";
     }

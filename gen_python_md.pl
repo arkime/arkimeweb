@@ -16,9 +16,20 @@ description: "Use Python with Arkime, including the capture Python plugin API an
 layout: wiki
 permalink: "/python"
 copyLink: True
+tocClosed: True
 ---
 
-<div class="full-height-and-width-container with-footer p-3" markdown="1">
+- TOC
+{:toc}
+{: .left-nav .d-none .d-sm-block .with-footer .wiki-toc }
+
+<div class="collapse-btn d-none d-sm-block"
+  onclick="toggleToc()">
+  <span class="fa fa-angle-double-left">
+  </span>
+</div>
+
+<div class="full-height-container with-footer p-3" markdown="1">
 
 # Python
 {: .section-header.mt-1 }
@@ -128,6 +139,9 @@ sub parse_docstring {
     my %args = ();
     my $current_arg = undef;
     my $in_args = 0;
+    # A Returns: block is printed by the caller's own pass. Without this it also
+    # lands in the description, and a function with no Args: says it twice.
+    my $in_returns = 0;
 
     foreach my $line (@lines) {
         $line =~ s/^\s*|\u005Cs*$//g; # trim
@@ -149,7 +163,8 @@ sub parse_docstring {
                 }
             }
         } else {
-            $description .= "$line\n";
+            $in_returns = 1 if ($line =~ /^Returns:/);
+            $description .= "$line\n" unless $in_returns;
         }
     }
     chomp $description;

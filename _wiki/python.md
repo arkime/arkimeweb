@@ -5,9 +5,20 @@ description: "Use Python with Arkime, including the capture Python plugin API an
 layout: wiki
 permalink: "/python"
 copyLink: True
+tocClosed: True
 ---
 
-<div class="full-height-and-width-container with-footer p-3" markdown="1">
+- TOC
+{:toc}
+{: .left-nav .d-none .d-sm-block .with-footer .wiki-toc }
+
+<div class="collapse-btn d-none d-sm-block"
+  onclick="toggleToc()">
+  <span class="fa fa-angle-double-left">
+  </span>
+</div>
+
+<div class="full-height-container with-footer p-3" markdown="1">
 
 # Python
 {: .section-header.mt-1 }
@@ -146,6 +157,57 @@ Read a setting from the Arkime config, the same way capture does: the node's sec
 
 Returns str: The value of the setting as a string, or default when it isn't set.
 
+### counter(name, window, max_keys)
+
+Define a counter that every packet thread and script shares, a key counts what was added
+in the last window seconds of packet time, the window slides a tenth of it at a time.
+Must be called at startup, calling it from a callback raises RuntimeError. The same name
+returns the same counter.
+Added in 7.0.
+
+* name: The counter name.
+* window: Seconds counted back from the session's last packet.
+* max_keys: Most keys kept, default 100000.
+
+Returns int: The counter for arkime_session.count and count_unique.
+
+### detection(id, attrs)
+
+Define a detection rule, the value arkime_session.detect takes. Must be called at startup.
+Calling it again with the same id returns the same rule. Added in 7.0.
+Example: arkime.detection("iis.shortname", name="IIS short name scan", severity="medium",
+scope="dst", cve="CVE-2026-0001", mitre="T1595")
+
+* id: The rule id, letters, digits and ._-: only.
+* attrs: name, severity (high, medium, low, info), category, ruleset, reference,
+ cve and mitre (a string or a list), scope (session, src, dst, pair, global),
+ suppress (seconds a repeat with the same key only counts), sid, rev,
+ session (False to not add the detection.* fields to the session) and tag.
+
+### detection_define(id, spec, /)
+
+What arkime.detection() calls, spec is the attrs as "key:value;key:value". Must be called at
+startup, calling it from a callback raises RuntimeError. Added in 7.0.
+
+
+### event_subscribe(event, eventCb, filters, numArgs)
+
+What arkime.on() calls. Must be called at startup, not from callbacks. Added in 7.0.
+
+* event: The name of the event.
+* eventCb: The callback function, called with the session and then the arguments in the
+ event's order.
+* filters: Event arguments that must have that value.
+* numArgs: How many of the event's arguments to pass, every argument when -1.
+
+### field(expression, kind, **attrs)
+
+field_define with keyword arguments, db defaults to the expression. Added in 7.0.
+Example: arkime.field("myproto.field", friendly="My Field", help="Description")
+
+
+Returns int: The field position.
+
 ### fieldPos field_define(fieldExpression, fieldDefinition)
 
 Create a new field that can be used in sessions. Must be called at startup, not from callbacks.
@@ -165,6 +227,70 @@ Retrieve the field position for a previously defined field expression.
 * fieldExpression: The expression used in viewer to access the field (e.g., "myproto.field").
 
 Returns int: The field position, or -1 if the field does not exist.
+
+### nets(spec)
+
+Make a set of networks for arkime_session.in_nets and nets_has. Must be called at startup. Added in 7.0.
+
+* spec: ips, cidrs and $shortcut names separated by ; or , (e.g., "$internal;192.0.2.0/24").
+ Only system ip shortcuts are used, and a set follows its shortcuts as they change.
+ $internal is private address space until an admin sets it.
+
+### nets_has(nets, ip)
+
+Is an ip, as text, in a set of networks. Added in 7.0.
+
+
+### on(event, filters)
+
+Decorator, call the function each time a parser fires the event. The function's first
+parameter is the session, the rest are the event arguments in the order listed below, as
+many as the function takes (all of them with *args). New arguments are only added at the end.
+Must be used at startup, not from callbacks. Added in 7.0.
+
+Filters use the argument names: an argument that holds the same value as a session field
+is named after it, the field expression without the protocol and with _ for . (uri_path is
+http.uri.path, host_http is host.http, query_type is dns.query.type), the rest have names of
+their own. A filter on an argument the event doesn't have stops capture at start up.
+
+Events and their arguments:
+http.request: method, target, uri_path, host_http, version, num
+http.request.header, http.response.header: name, value
+http.request.part_header, http.response.part_header: name, value, part
+http.request.done: bodylen_src, num
+http.response: statuscode, version, num, statusmsg
+http.response.done: statuscode, bodylen_dst, num
+dns.query: query_host, query_type, query_class, opcode
+dns.answer: answer_name, answer_type, value, answer_ttl
+dns.response: query_host, query_type, status, answers
+tls.client_hello: host_http, ja4
+tls.server_hello: version, cipher
+tls.certificate: subject_cn, issuer_cn, notbefore, notafter, self_signed, ca, hash, der
+session.new, session.established
+session.close: state, databytes_src, databytes_dst, length
+tcp.syn: synack, window, options, ip_options
+
+HTTP/1 and HTTP/2 fire the same http events, the part_header events are only HTTP/1,
+and statusmsg is empty for HTTP/2, which has no status message.
+Request events only come from the session's client, the source, and response events only
+from its server once the client sent a request, so neither side can make the other's events.
+For HTTP/2 version is "2" and :authority is a host request header. A header name is as it
+was sent, HTTP/2 sends them lowercase, and a filter on it ignores case. target is the
+request target as sent, path and query. num counts the requests of the session, a response has
+the num of its request.
+dns.answer fires for each record of the answer section, value is the address, name or
+first text, and answers counts them. notbefore and notafter are ms like the fields.
+tls.certificate fires for each certificate of the chain in order, hash is its sha1 and
+der the certificate's bytes.
+session.close fires before the session is saved, state is attempt, rejected, established,
+closed, reset, partial or none (not tcp), and length is in ms. tcp.syn fires for each SYN
+from the client and SYN-ACK from the server, synack is 1 for a SYN-ACK, options is the raw
+TCP options and ip_options the raw IPv4 options, empty for IPv6, both bytes that can't be
+filtered on.
+
+* event: The name of the event.
+* filters: Event arguments that must have that value, checked before python is called,
+ strings ignoring case. Example: @arkime.on("http.response.header", name="content-range")
 
 ### register_http_cb(httpKind, httpCb)
 
@@ -272,13 +398,6 @@ Optimized version of add_string(session, 'protocol', protocol).
 * session: The session object from the classifyCb or parserCb.
 * protocol: The protocol string to add to the session.
 
-### confirm_protocol(session, protocol)
-
-Add a protocol the server was seen speaking, to both protocols and protocols.confirmed. Call it from a message only the server sends, like a response.
-
-* session: The session object from the classifyCb or parserCb.
-* protocol: The protocol string to add to the session.
-
 ### add_string(session, fieldPosOrExp, value)
 
 Add a string value to a session field.
@@ -296,12 +415,51 @@ Optimized version of add_string(session, 'tags', tag).
 * session: The session object from the classifyCb or parserCb.
 * tag: The tag string to add to the session.
 
+### confirm_protocol(session, protocol)
+
+Add a protocol the server was seen speaking, to both protocols and protocols.confirmed.
+Call it from a message only the server sends, like a response.
+
+* session: The session object from the classifyCb or parserCb.
+* protocol: The protocol string to add to the session.
+
+### count(session, counter, key, inc, /)
+
+Add to a key of a counter at the time of the session's last packet. Added in 7.0.
+
+
+Returns int: The key's count in the window that ends then.
+
+### count_unique(session, counter, key, value)
+
+Add a value to the distinct values of a key of a counter at the time of the session's
+last packet, at most 10000 values are kept for a key. Added in 7.0.
+
+
+Returns int: How many different values the key has in the window that ends then.
+
 ### decref(session)
 
 Decrement the reference count of a session. Call after incref when done with async operations.
 The session may be saved and freed when the reference count reaches zero, don't use it afterwards.
 
 * session: The session object previously passed to incref.
+
+### detect(session, rule, message, evidence, identifier)
+
+Raise a detection. It is saved to the detections table and file, and its id and rule are
+added to the session. A session scope rule is only raised once for each session and identifier,
+other scopes are deduplicated by key in the rule's suppress window and only count repeats.
+Added in 7.0.
+
+* session: The session object from the callback.
+* rule: The rule from arkime.detection().
+* message: The text for the analyst, the rule name when not given.
+* evidence: str, bytes, int, float, bool or list values, saved with the detection.
+* identifier: What makes this detection different from others of the same rule, part of the key.
+
+Returns bool: True when it was saved or counted as a repeat, False when it was dropped or over
+ detectionsMaxPerSecond. A rule that isn't one arkime.detection() returned raises ValueError.
 
 ### get(session, fieldPosOrExp)
 
@@ -331,6 +489,14 @@ Check if a protocol has been added to the session.
 * protocol: The protocol string to check for.
 
 Returns bool: True if the protocol is present, False otherwise.
+
+### in_nets(session, nets, which)
+
+Is an address of the session in a set of networks. Added in 7.0.
+
+* session: The session object from the callback.
+* nets: The set from arkime.nets().
+* which: 0 = source address, 1 = destination address.
 
 ### incref(session)
 
@@ -529,6 +695,7 @@ request, when the whole response has been received or the request has failed. Ad
 
 Create a server object for the urls requests will be sent to. It is assumed the same server
 will be contacted repeatedly, so create it once at startup and reuse it for every request.
+In the reader interpreters, which can't make requests, it returns 0.
 
 * hostports: Comma separated list of base urls (e.g., "http://localhost:8080").
 * maxConnections: Maximum number of connections to the server.
@@ -538,7 +705,8 @@ Returns ArkimeHttpServer: The server object for request() and free_server().
 
 ### free_server(server)
 
-Free a server object that is no longer needed. Don't use it afterwards.
+Free a server object that is no longer needed. Don't use it afterwards. Requests still waiting
+are finished first, and the server is freed on the main thread, which runs its requests.
 
 * server: The server object from create_server().
 
