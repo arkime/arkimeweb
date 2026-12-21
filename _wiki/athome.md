@@ -157,6 +157,7 @@ services:
   arkime:
     container_name: arkime
     image: ghcr.io/arkime/arkime/arkime:snapshot-v7-ja4-latest
+    # --forever restarts capture or the viewer if either one stops
     command: /opt/arkime/bin/docker.sh capture-viewer --forever --add-admin
     network_mode: "host"
     user: root
@@ -217,11 +218,9 @@ Three things worth knowing on the first day:
 
 * **Sessions are kept a year, packets until the disk is nearly full.** Both are settings:
   [arkstoreExpireDays](settings#arkstoreExpireDays) and [freeSpaceG](settings#freeSpaceG). Nothing to put in cron.
-* **There are no replicas.** One disk holds it all, so copy `/arkime/arkime-dbs` somewhere else if it matters to you, see
-  [Backups](arkstore#backups).
-* **Check the disk after a week.** That tells you what your line costs in GB a day, and so how long you can keep.
-* **`--forever` is what restarts a crash.** One container holds both processes, so it stays up while either of them lives and Docker's
-  `restart:` can't see the other one go. `--forever` restarts whichever exits; `restart: unless-stopped` covers the machine rebooting.
+* **There are no replicas.** Since everything is on this one machine, you need to back up `/arkime/arkime-dbs` if it is important to
+  you, see [Backups](arkstore#backups).
+* **Check the disk after a week.** That tells you what monitoring your network costs in GB a day, and so how long your disk can keep.
 
 <div class="alert alert-warning" markdown="1">
 <span class="fa fa-exclamation-triangle me-1"></span>
