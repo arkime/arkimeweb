@@ -8,7 +8,7 @@ copyLink: True
 
 - TOC
 {:toc}
-{: .left-nav .d-none .d-sm-block .pt-3 .with-footer .wiki-toc }
+{: .left-nav .d-none .d-sm-block .with-footer .wiki-toc }
 
 <div class="collapse-btn d-none d-sm-block"
   onclick="toggleToc()">
@@ -93,6 +93,59 @@ still a search across a whole year: the heaviest dashboards take tens of seconds
 ## The numbers
 {: .subsection-header }
 
+<style>
+/* self contained: the chart carries the few colours it needs, so it does not
+   depend on the architecture diagram styles being on the page */
+.ns-scope {
+  --ink:#1d2b3a; --muted:#5b6b7b; --rule:#cbd6e2;
+  --blue:#0084e4; --green-d:#228C50;
+}
+.dark-theme .ns-scope { --ink:#e9eef3; --muted:#a4b4c4; --rule:#49525d; }
+.ns-scope { margin:1.5rem auto; text-align:center; }
+.ns-scope svg { width:100%; height:auto; display:block; margin:0 auto; }
+.ns-scope figcaption { color:var(--muted); font-size:.85rem; margin-top:.35rem; }
+.ns-scope svg text { font-family:inherit; dominant-baseline:central; }
+.ns-scope .ah-row  { font-size:11.5px; font-weight:600; fill:var(--ink); text-anchor:end; }
+.ns-scope .ah-unit { font-size:11px; font-weight:700; fill:var(--ink); text-anchor:start; }
+.ns-scope .ah-key  { font-size:11px; fill:var(--muted); text-anchor:start; }
+.ns-scope .ah-es   { fill:var(--blue); }
+.ns-scope .ah-ark  { fill:var(--green-d); }
+.ns-scope .ah-rule { stroke:var(--rule); stroke-width:1; }
+</style>
+
+<figure class="ns-scope" style="max-width:680px">
+<svg viewBox="0 0 680 212" role="img" aria-label="Measured against OpenSearch on the same sessions: a sixth of the disk, dashboards in about a second instead of half a minute, and a third of the memory">
+  <rect class="ah-es" x="188" y="6" width="10" height="10" rx="2"/>
+  <text class="ah-key" x="204" y="12">OpenSearch/Elasticsearch</text>
+  <rect class="ah-ark" x="368" y="6" width="10" height="10" rx="2"/>
+  <text class="ah-key" x="384" y="12">arkstore</text>
+
+  <text class="ah-row" x="172" y="44">Disk, 30.2M sessions</text>
+  <path class="ah-es"  d="M188 36 h416 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-416 z"/>
+  <text class="ah-unit" x="622" y="44">23.2 GB</text>
+  <path class="ah-ark" d="M188 58 h63 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-63 z"/>
+  <text class="ah-unit" x="263" y="66">3.7 GB</text>
+
+  <line class="ah-rule" x1="188" y1="88" x2="660" y2="88"/>
+
+  <text class="ah-row" x="172" y="114">69 dashboards, warm</text>
+  <path class="ah-es"  d="M188 106 h416 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-416 z"/>
+  <text class="ah-unit" x="622" y="114">30.9 s</text>
+  <path class="ah-ark" d="M188 128 h12 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-12 z"/>
+  <text class="ah-unit" x="212" y="136">1.2 s</text>
+
+  <line class="ah-rule" x1="188" y1="158" x2="660" y2="158"/>
+
+  <text class="ah-row" x="172" y="184">Memory while searching</text>
+  <path class="ah-es"  d="M188 176 h416 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-416 z"/>
+  <text class="ah-unit" x="622" y="184">12.7 GB</text>
+  <path class="ah-ark" d="M188 198 h127 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-127 z"/>
+  <text class="ah-unit" x="327" y="206">2.9-4.0 GB</text>
+</svg>
+<figcaption>Three of the rows below, drawn to scale. Each row has its own units, so compare the two bars in a row and not one row
+against another.</figcaption>
+</figure>
+
 Measured on real traffic (one sensor, 30.2M sessions over 114 days) and on generated data:
 
 &nbsp; | OpenSearch/Elasticsearch | arkstore
@@ -110,7 +163,7 @@ extra copies a general purpose search engine keeps to answer anyone's.
 
 It takes sessions about as fast as you can give them: around 30,000 a second when loading a backup, and around 21,000 a second when copying
 from OpenSearch/Elasticsearch. One capture writing up to about 5,000 sessions a second should be fine, though we haven't run that rate for days; at
-that rate set [arkstoreMergeRows](settings#arkstoreMergeRows) for the memory you have.
+that rate it is worth checking [arkstoreMergeRows](settings#arkstoreMergeRows) against the memory you have.
 
 ## Turning it on
 {: .subsection-header }
@@ -199,8 +252,9 @@ is built on Debian and is not affected.
 Capture's writer and the viewer's searches have their own settings, all of them optional:
 
 * The [capture settings](settings#arkstore) &mdash; how often capture saves what it has, and how much memory it may use tidying up
-  afterwards. The one to know is [arkstoreMergeRows](settings#arkstoreMergeRows): the default can reach about 4.5 GB on a busy sensor, so on
-  an 8 GB machine set `arkstoreMergeRows=250000` and it stays near 1 GB.
+  afterwards. [arkstoreMergeRows](settings#arkstoreMergeRows), the one that sets that memory, takes a quarter of what the machine or
+  container has, so an 8 GB machine lands near 2 GB on its own. Set it yourself if one machine runs more than one arkstore writer, since
+  each takes its own quarter.
 * The [viewer settings](settings#arkstore-viewer) &mdash; how many searches run at once, and four memory budgets for what the viewer keeps
   in memory. These are how you tell the viewer how much of the machine it may use.
 

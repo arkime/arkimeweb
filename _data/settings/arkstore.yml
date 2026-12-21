@@ -10,17 +10,15 @@ before: |
   <p>
     Capture saves what it is holding every <a href="#arkstoreFlushSeconds">arkstoreFlushSeconds</a>, or sooner if
     <a href="#arkstoreFlushDocs">arkstoreFlushDocs</a> sessions arrive first, then tidies up in the background so searches stay fast.
-    The only one most people touch is <a href="#arkstoreMergeRows">arkstoreMergeRows</a>, which caps the memory that tidying up may use:
-    the default can reach about 4.5&nbsp;GB on a busy sensor, so on an 8&nbsp;GB machine set <code>arkstoreMergeRows=250000</code> and it
-    stays near 1&nbsp;GB. The rest can be left alone.
+    <a href="#arkstoreMergeRows">arkstoreMergeRows</a>, which caps the memory that tidying up may use, works itself out from the memory
+    the machine or container has, so on a normal install there is nothing here you need to set.
   </p>
 
 after: |
   <pre><code>[default]
-  sessionsDbUrl=arkstore:///opt/arkime/arkstore-data
+  sessionsDbUrl=arkstore:///opt/arkime/arkstore
   dbUrl=sqlite:///opt/arkime/db/arkime.sqlite
   rootPlugins=arkstore.so
-  arkstoreMergeRows=250000
   </code></pre>
   <p>
     The viewer's own arkstore settings are in <a href="#arkstore-viewer">arkstore Viewer Settings</a>.
@@ -43,7 +41,10 @@ settings:
       Seconds between rounds of background tidying, 1 to 86400.
 
   - key: arkstoreMergeRows
-    value: "1000000"
+    value: a quarter of memory
     text: |
-      How many sessions tidying up may gather at once, 10000 to 100000000, which is what decides how much memory it uses:
-      roughly 4.5&nbsp;KB a session, so the default can reach about 4.5&nbsp;GB. <strong>The setting to lower on a small machine.</strong>
+      How many sessions tidying up may gather at once, which is what decides how much memory it uses: roughly 4.5&nbsp;KB a
+      session. It takes a quarter of the memory the machine or container may use, between 100,000 and 2,000,000 sessions, so
+      an 8&nbsp;GB machine lands near 2&nbsp;GB and <strong>you shouldn't need to set it</strong>. Each process writing to arkstore
+      takes its own quarter, so set it yourself, 10000 to 100000000, where one machine runs more than one writer or where you
+      want more than it settles on.

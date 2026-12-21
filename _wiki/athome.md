@@ -8,7 +8,7 @@ copyLink: True
 
 - TOC
 {:toc}
-{: .left-nav .d-none .d-sm-block .pt-3 .with-footer .wiki-toc }
+{: .left-nav .d-none .d-sm-block .with-footer .wiki-toc }
 
 <div class="collapse-btn d-none d-sm-block"
   onclick="toggleToc()">
@@ -16,28 +16,89 @@ copyLink: True
   </span>
 </div>
 
-<div class="full-height-container with-footer pt-3 pe-2 ps-2 pb-3" markdown="1">
+<div class="full-height-container with-footer pt-3 pe-2 ps-2 pb-3 arch-scope" markdown="1">
 
 # Arkime@Home
 {: .section-header.mt-1 }
 
-**(Since 7.0.0-rc4)** You can now install Arkime@Home on one machine with nothing else to install. One image installs it all and runs
+**(Since 7.0.0-rc4)** You can now install Arkime on one machine without OpenSearch/Elasticsearch. One image installs it all and runs
 two processes: capture, which reads the packets off the wire, and viewer, which serves the web pages you search them from.
 
 You set up Docker to run those two, and mount three directories: one for the pcap, one for the databases and one for your configuration.
-There is no OpenSearch or Elasticsearch to install, size or tune. [arkstore](arkstore) keeps the sessions on the machine's own disk and
-a SQLite file holds the users, views, hunts and history.
+Instead of OpenSearch/Elasticsearch, Arkime is configured to use [arkstore](arkstore), its new single host database for the sessions,
+with SQLite supporting the other databases.
 
-<div class="alert alert-info" markdown="1">
+{% include arch-svg.html %}
+
+<style>
+/* page-local: small plain glyphs for the three mounted directories. The labelled
+   cylinders in arch-svg are too small to read at this size, so these carry their
+   text outside the glyph. */
+.ah-scope .ah-glyph { fill:var(--box); stroke:var(--box-stroke); stroke-width:1.3; }
+.ah-scope .ah-glyph-top { fill:rgba(0,132,228,.18); }
+.ah-scope .ah-glyph-db  { fill:rgba(102,182,137,.28); }
+.ah-scope .ah-path { font-size:12.5px; font-weight:700; fill:var(--ink); text-anchor:start; }
+.ah-scope .ah-what { font-size:10.5px; fill:var(--muted); text-anchor:start; }
+</style>
+
+<figure class="arch-fig ah-scope" style="max-width:680px">
+<svg viewBox="0 0 704 236" role="img" aria-label="A copy of your traffic feeds one container running capture and viewer, which keeps everything in three directories on one disk">
+  <rect class="chip chip-tap" x="4" y="102" width="142" height="32" rx="10"/>
+  <text class="tap-t" x="75" y="118">Mirror, Tap or TZSP</text>
+  <line class="flow-traffic" x1="150" y1="118" x2="180" y2="118" marker-end="url(#mo)"/>
+
+  <rect class="machine" x="186" y="22" width="188" height="192" rx="14"/>
+  <text class="m-title" x="280" y="40">one container</text>
+  <line class="m-accent" x1="206" y1="50" x2="354" y2="50"/>
+  <use href="#s-capture" x="205" y="64" width="150" height="37"/>
+  <text class="m-sub" x="280" y="112">reads the packets off the wire</text>
+  <use href="#s-viewer" x="205" y="134" width="150" height="37"/>
+  <text class="m-sub" x="280" y="182">serves the pages you search</text>
+
+  <line class="flow-out" x1="376" y1="82" x2="416" y2="82" marker-end="url(#mg)"/>
+  <text class="ah-what" x="380" y="70">writes</text>
+  <line class="flow-in" x1="416" y1="152" x2="376" y2="152" marker-end="url(#mb)"/>
+  <text class="ah-what" x="380" y="140">reads</text>
+
+  <rect class="machine" x="420" y="22" width="278" height="192" rx="14"/>
+  <text class="m-title" x="559" y="40">/arkime on your disk</text>
+  <line class="m-accent" x1="440" y1="50" x2="678" y2="50"/>
+
+  <g>
+    <path class="ah-glyph" d="M438 70 v22 a11 4 0 0 0 22 0 v-22"/>
+    <ellipse class="ah-glyph ah-glyph-top" cx="449" cy="70" rx="11" ry="4"/>
+    <text class="ah-path" x="472" y="76">raw</text>
+    <text class="ah-what" x="472" y="92">the packets, months of them</text>
+  </g>
+  <g>
+    <path class="ah-glyph" d="M438 124 v22 a11 4 0 0 0 22 0 v-22"/>
+    <ellipse class="ah-glyph ah-glyph-db" cx="449" cy="124" rx="11" ry="4"/>
+    <text class="ah-path" x="472" y="130">arkime-dbs</text>
+    <text class="ah-what" x="472" y="146">sessions, users, views, hunts</text>
+  </g>
+  <g>
+    <path class="ah-glyph" d="M440 172 h14 l6 6 v24 h-20 z"/>
+    <text class="ah-path" x="472" y="184">etc</text>
+    <text class="ah-what" x="472" y="200">your config, rules, dashboards</text>
+  </g>
+</svg>
+<figcaption>One image, two processes, three directories. Getting the copy of your traffic on the left is the only part that takes real work.</figcaption>
+</figure>
+
+
+<div class="row g-2 mb-3" markdown="1">
+<div class="col-md-6" markdown="1">
+<div class="alert alert-info h-100 mb-0 py-2" markdown="1">
 <span class="fa fa-play-circle me-1"></span>
-Want to see what you get before you build anything? The [arkstore demo](https://demo7.arkime.com/arkstore/) is a real viewer with real
-sessions in it.
+See it before you build it: the [arkstore demo](https://demo7.arkime.com/arkstore/) is a real viewer with real sessions.
 </div>
-
-<div class="alert alert-warning" markdown="1">
+</div>
+<div class="col-md-6" markdown="1">
+<div class="alert alert-warning h-100 mb-0 py-2" markdown="1">
 <span class="fa fa-exclamation-triangle me-1"></span>
-Arkime 7 is still a release candidate and arkstore is experimental, so this uses a development snapshot. Good for your own network,
-not for anything you would be upset to lose.
+A development snapshot: Arkime 7 is still a release candidate and arkstore is experimental. Fine for your own network.
+</div>
+</div>
 </div>
 
 ## What you need
@@ -88,7 +149,7 @@ services:
   arkime:
     container_name: arkime
     image: ghcr.io/arkime/arkime/arkime:snapshot-v7-latest
-    command: /opt/arkime/bin/docker.sh capture-viewer --add-admin
+    command: /opt/arkime/bin/docker.sh capture-viewer --forever --add-admin
     network_mode: "host"
     user: root
     stop_grace_period: 60s
@@ -100,8 +161,6 @@ services:
       - ARKIME__sessionsDbUrl=arkstore:///opt/arkime/arkime-dbs/arkstore
       - ARKIME__dbUrl=sqlite:///opt/arkime/arkime-dbs/arkime.sqlite
       - ARKIME__rootPlugins=arkstore.so
-      # keeps the memory arkstore uses to a bit over a GB
-      - ARKIME__arkstoreMergeRows=250000
       # one machine, so this one runs the hunts and the housekeeping
       - ARKIME__cronQueries=true
     volumes:
@@ -145,6 +204,8 @@ Three things worth knowing on the first day:
 * **There are no replicas.** One disk holds it all, so copy `/arkime/arkime-dbs` somewhere else if it matters to you, see
   [Backups](arkstore#backups).
 * **Check the disk after a week.** That tells you what your line costs in GB a day, and so how long you can keep.
+* **`--forever` is what restarts a crash.** One container holds both processes, so it stays up while either of them lives and Docker's
+  `restart:` can't see the other one go. `--forever` restarts whichever exits; `restart: unless-stopped` covers the machine rebooting.
 
 <div class="alert alert-warning" markdown="1">
 <span class="fa fa-exclamation-triangle me-1"></span>

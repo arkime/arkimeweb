@@ -193,7 +193,7 @@ Useful options:
 | `--insecure` | Skip TLS certificate verification for the setup steps only. Enough for a self-signed cluster on `localhost`, see below. |
 | `--insecure-all` | **Since 6.9.3.** The same, and pass `--insecure` to the command as well. Needed for a self-signed cluster that isn't on `localhost`. Only on a trusted network. |
 | `--basedir <dir>` | Use a different base directory, default `/opt/arkime`. |
-| `--forever` | Restart the tool in a loop if it exits instead of letting the container exit. Usually you want Docker's own `restart:` policy instead. |
+| `--forever` | Restart the tool in a loop if it exits instead of letting the container exit. With one tool in the container you usually want Docker's own `restart:` policy instead, but `capture-viewer` runs two, and the container stays up while either of them lives, so Docker's policy can't see the other one die. Use it there. |
 | `--` | Everything after this goes to the command, for example `-- --node sensor1 --host sensor1.example.com`. |
 {: .table .table-bordered .table-striped }
 
@@ -492,6 +492,8 @@ Things to know:
 
 **(Since 7.0.0-rc4)** [arkstore](/arkstore) keeps the sessions on the container's own disk and a `sqlite://` [dbUrl](/settings#dbUrl) keeps everything else in one file, so this example is the whole deployment: **one container, no database to run**.
 Capture and the viewer go in the same container because arkstore needs them on the same host, and `docker.sh capture-viewer` runs both.
+`--forever` is what restarts whichever of them exits: the container lives as long as either process does, so a `restart:` policy alone would
+leave you running with one of them gone.
 Want this walked through from an empty machine, with how to get a copy of your traffic in the first place? See [Arkime@Home](/athome).
 
 Everything arkstore needs is already in the image, so there is nothing to install and no init service: capture creates the arkstore directory, and the apps create the SQLite tables the first time they start.
@@ -501,7 +503,7 @@ services:
   arkime:
     container_name: arkime
     image: ghcr.io/arkime/arkime/arkime:snapshot-v7-latest
-    command: /opt/arkime/bin/docker.sh capture-viewer --add-admin --update-geo
+    command: /opt/arkime/bin/docker.sh capture-viewer --forever --add-admin --update-geo
     network_mode: "host"
     user: root
     stop_grace_period: 60s
@@ -513,8 +515,6 @@ services:
       - ARKIME__sessionsDbUrl=arkstore:///opt/arkime/arkime-dbs/arkstore
       - ARKIME__dbUrl=sqlite:///opt/arkime/arkime-dbs/arkime.sqlite
       - ARKIME__rootPlugins=arkstore.so
-      # caps the memory used tidying up after writes, see arkstoreMergeRows
-      - ARKIME__arkstoreMergeRows=250000
       # the one viewer has to be the primary: hunts, periodic queries and expiring old history
       - ARKIME__cronQueries=true
     volumes:
