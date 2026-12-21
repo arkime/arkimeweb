@@ -12,6 +12,7 @@
       also_url: /docker-upload
       also_text: Upload Only example
     - url: /architecture
+    - url: /arkstore
     - url: /estimators
       title: Hardware Estimators
       desc: Work out how many machines, how much disk and how much memory your traffic needs before you buy anything.

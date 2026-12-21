@@ -1,0 +1,49 @@
+name: arkstore Capture Settings
+before: |
+  <p>
+    <strong>(Since 7.0.0-rc4)</strong>
+    How capture writes sessions to <a href="arkstore">arkstore</a>, its own sessions database for a single host, used when
+    <a href="#sessionsDbUrl">sessionsDbUrl</a> is an <code>arkstore:///dir</code> url and <code>rootPlugins=arkstore.so</code> is set.
+    None of them are required, and they are ignored when the sessions are somewhere else.
+  </p>
+  <p>
+    Capture buffers sessions and writes them as an immutable segment every <a href="#arkstoreFlushSeconds">arkstoreFlushSeconds</a>, or
+    sooner if <a href="#arkstoreFlushDocs">arkstoreFlushDocs</a> arrive first. A merge thread then folds each index's small segments
+    together, which is what keeps searches reading a handful of big segments instead of thousands of small ones.
+    A merge builds its segment in memory, about 4.5&nbsp;KB a session, so the default
+    <a href="#arkstoreMergeRows">arkstoreMergeRows</a> peaks near 4.5&nbsp;GB, reached only once an index has a million sessions.
+    On an 8&nbsp;GB host taking thousands of sessions a second set <code>arkstoreMergeRows=250000</code>, about 1.1&nbsp;GB.
+  </p>
+
+after: |
+  <pre><code>[default]
+  sessionsDbUrl=arkstore:///opt/arkime/arkstore-data
+  dbUrl=sqlite:///opt/arkime/db/arkime.sqlite
+  rootPlugins=arkstore.so
+  arkstoreMergeRows=250000
+  </code></pre>
+  <p>
+    The viewer's own arkstore settings are in <a href="#arkstore-viewer">arkstore Viewer Settings</a>.
+  </p>
+
+settings:
+  - key: arkstoreFlushSeconds
+    value: "2"
+    text: |
+      Seconds capture buffers sessions before writing a segment, 1 to 3600.
+
+  - key: arkstoreFlushDocs
+    value: "100000"
+    text: |
+      Sessions that write a segment before <a href="#arkstoreFlushSeconds">arkstoreFlushSeconds</a> is up, 1000 to 10000000.
+
+  - key: arkstoreMergeSeconds
+    value: "30"
+    text: |
+      Seconds between merges of an index's small segments, 1 to 86400.
+
+  - key: arkstoreMergeRows
+    value: "1000000"
+    text: |
+      Merged segments stop growing at this many sessions, 10000 to 100000000.
+      A merge builds its segment in memory, about 4.5&nbsp;KB a session, so this is the setting to lower on a small host.

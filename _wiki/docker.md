@@ -486,6 +486,54 @@ Things to know:
 * ClickHouse has no ILM/ISM. Expire old sessions with `ch.pl <url> expire <days>` from a cron job or a scheduled container.
 * Want to try ClickHouse with the sensors you already have? esProxy's `[tee]` section can copy every session into ClickHouse while your viewers keep reading OpenSearch/Elasticsearch, see [esProxy](/esproxy).
 
+### Arkime 7 with no external databases
+{: .subsubsection }
+
+**(Since 7.0.0-rc4)** [arkstore](/arkstore) keeps the sessions in a column store on the container's own disk and a `sqlite://` [dbUrl](/settings#dbUrl) keeps everything else in one file, so this example is the whole deployment: **one container, no database to run**.
+Capture and the viewer go in the same container because arkstore needs them on the same host, and `docker.sh capture-viewer` runs both.
+
+Everything arkstore needs is already in the image, so there is nothing to install and no init service: capture creates the arkstore directory, and the apps create the SQLite tables the first time they start.
+
+```yaml
+services:
+  arkime:
+    container_name: arkime
+    image: ghcr.io/arkime/arkime/arkime:snapshot-v7-latest
+    command: /opt/arkime/bin/docker.sh capture-viewer --add-admin --update-geo
+    network_mode: "host"
+    user: root
+    stop_grace_period: 60s
+    environment:
+      - ARKIME__interface=eth0
+      - ARKIME__dropUser=nobody
+      - ARKIME__viewPort=8005
+      # sessions on local disk, everything else in one SQLite file, nothing external
+      - ARKIME__sessionsDbUrl=arkstore:///opt/arkime/arkstore-data
+      - ARKIME__dbUrl=sqlite:///opt/arkime/db/arkime.sqlite
+      - ARKIME__rootPlugins=arkstore.so
+      # a merge builds its segment in memory, see arkstoreMergeRows
+      - ARKIME__arkstoreMergeRows=250000
+      # the one viewer has to be the primary: hunts, periodic queries and expiring old history
+      - ARKIME__cronQueries=true
+    volumes:
+      - /arkime/etc:/opt/arkime/etc
+      - /arkime/pcap:/opt/arkime/raw
+      - /arkime/arkstore:/opt/arkime/arkstore-data
+      - /arkime/db:/opt/arkime/db
+    restart: unless-stopped
+```
+
+Then open `http://localhost:8005` and log in as `admin`/`admin`, **and change that password**.
+
+Things to know:
+
+* **The volumes are the data.** `/arkime/arkstore` is every session and `/arkime/db` is every user, view, hunt and history row. There are no replicas and no snapshots, so losing that disk loses everything on it &mdash; see [Backups](/arkstore#backups) before you keep anything you care about.
+* **Local disk only.** Bind these volumes to real local directories. arkstore coordinates through SQLite's locking and mmap, which NFS and other network filesystems don't provide, and Docker Desktop's file sharing on macOS and Windows is not a local filesystem either. Use a Linux host, or a named volume on one.
+* **Nothing expires by itself.** Run [arkstoretool expire](/arkstore#expiring-old-sessions) from cron on the host, `docker exec arkime /opt/arkime/bin/arkstoretool /opt/arkime/arkstore-data expire 90`, and keep [freeSpaceG](/settings#freeSpaceG) ahead of it for the pcap.
+* **This viewer has to be the primary.** `cronQueries=true` is what runs hunts, periodic queries, Featherprint and the daily deletion of old history and detections from the SQLite database. With one node it is never set for you.
+* **One capture, one host.** This is the shape arkstore is for. Two sensors, high availability, or anything you need to grow means OpenSearch/Elasticsearch &mdash; and [migrate.js](/arkstore#moving-to-and-from-opensearchelasticsearch) moves the sessions there when that day comes.
+* Already running the viewer somewhere else? Don't point a second container at the same directory over a network mount. Several readers are fine, but only on the same host and the same local disk.
+
 ## Sample Capture/Viewer Config File
 {: .subsection }
 The Arkime defaults are usually good enough to get started.  The examples save this file as `/opt/arkime/etc/config.ini` and mount the `/opt/arkime/etc` directory into the container.
