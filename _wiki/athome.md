@@ -21,11 +21,12 @@ copyLink: True
 # Arkime@Home
 {: .section-header.mt-1 }
 
-**(Since 7.0.0-rc4)** Arkime on one machine, with nothing else to install. One container holds everything: it watches your network,
-keeps the packets, and gives you a web page to search months of them.
+**(Since 7.0.0-rc4)** You can now install Arkime@Home on one machine with nothing else to install. One image installs it all and runs
+two processes: capture, which reads the packets off the wire, and viewer, which serves the web pages you search them from.
 
-No OpenSearch, no Elasticsearch, no database to size or tune, because [arkstore](arkstore) keeps the sessions on the machine's own disk.
-That is what makes this small enough to leave running on a spare box in a cupboard.
+You set up Docker to run those two, and mount three directories: one for the pcap, one for the databases and one for your configuration.
+There is no OpenSearch or Elasticsearch to install, size or tune. [arkstore](arkstore) keeps the sessions on the machine's own disk and
+a SQLite file holds the users, views, hunts and history.
 
 <div class="alert alert-info" markdown="1">
 <span class="fa fa-play-circle me-1"></span>
@@ -46,7 +47,7 @@ not for anything you would be upset to lose.
   NAS mount, not Docker Desktop on a Mac or Windows, which don't give arkstore the file locking it needs.
 * **Disk for the packets.** The packets, not the sessions, are what fills a disk: a busy home line writes a few GB a day. 500 GB keeps
   months, and Arkime deletes the oldest when it runs low, so you can start with what you have.
-* **A copy of your traffic.** This is the only genuinely fiddly part, and it is the next section.
+* **A copy of your traffic.** The next section covers how to get one, which takes more work than the rest of this put together.
 
 ## Getting a copy of your traffic
 {: .subsection-header }
@@ -56,23 +57,23 @@ Arkime can only see packets that reach it, so something has to send them. Pick w
 * **A managed switch** with port mirroring, sometimes called SPAN. Mirror the port your router is on to the port your Arkime machine is
   on. Nothing to install, and it sees everything crossing that link.
 * **A router that can forward.** Ubiquiti routers can send a copy over the network with TZSP, no mirror port needed &mdash;
-  [Arkime on the UDR7](udr7) is a full worked example of exactly that, and the same approach works on other models.
-* **The machine's own traffic.** No mirror, no spare switch? Point Arkime at the machine's own interface. You will only see that
-  machine's traffic, which is a limited but real place to start.
+  [Arkime on the UDR7](udr7) is a full worked example, and the same approach works on other models.
+* **The machine's own traffic.** With no mirror and no spare switch, point Arkime at the machine's own interface. You see only what
+  that machine sends and receives, which is enough to learn the interface on.
 
 Whatever you pick, note the interface name on the Arkime machine (`ip link` lists them) &mdash; `eth0` below.
 
 ## Setting it up
 {: .subsection-header }
 
-Three directories, one file, one command.
+Make the three directories:
 
 ```bash
 mkdir -p /arkime/etc /arkime/raw /arkime/arkime-dbs
 ```
 
-`/arkime/raw` holds the packets, `/arkime/arkime-dbs` holds the sessions and everything else, and `/arkime/etc` is yours for config you
-add later. Those three directories **are** your Arkime: back them up and you have lost nothing.
+`/arkime/raw` holds the pcap, `/arkime/arkime-dbs` holds both databases, and `/arkime/etc` is where a config file goes if you add one
+later. Everything Arkime keeps is in those three directories, so they are what you back up.
 
 Save this as `docker-compose.yml`:
 
@@ -112,7 +113,7 @@ docker compose up -d
 
 Open `http://<your-machine>:8005` and log in as **admin** / **admin**. Change that password: Settings, then Password.
 
-That is the whole install. There is no database to initialize, no schema to upgrade, and no second container waiting on a first.
+That is the whole install. Nothing to initialize, and no second container to start first.
 
 ## Your first look
 {: .subsection-header }
@@ -121,23 +122,23 @@ Give it a few minutes of traffic, then open the viewer:
 
 * **Sessions** lists what it has seen. The time range starts at the last hour, which is usually what you want here.
 * Type `ip.dst == 8.8.8.8` in the search bar, or click any value in the table to build the expression for you.
-* **SPI View** is the one to look at when you don't know what you are looking for yet &mdash; every field it extracted, with the
-  commonest values under each, so you can see what your network actually talks to.
+* **SPI View** lists every field Arkime extracted with the commonest values under each, which is where to look when you don't yet
+  know what you are looking for.
 * Click a session to see the detail, and the packets themselves.
 
-New sessions can take up to a minute to appear, which is the price of searches staying quick. See
-[arkstoreRefreshInterval](settings#arkstoreRefreshInterval) if you want that sooner.
+New sessions can take up to a minute to appear. Lower [arkstoreRefreshInterval](settings#arkstoreRefreshInterval) if you want them
+sooner, at the cost of slower repeat searches.
 
 ## Keeping it running
 {: .subsection-header }
 
-Very little to do, but three things are worth knowing on day one:
+Three things worth knowing on the first day:
 
 * **Sessions are kept a year, packets until the disk is nearly full.** Both are settings:
   [arkstoreExpireDays](settings#arkstoreExpireDays) and [freeSpaceG](settings#freeSpaceG). Nothing to put in cron.
 * **There are no replicas.** One disk holds it all, so copy `/arkime/arkime-dbs` somewhere else if it matters to you, see
   [Backups](arkstore#backups).
-* **Watch the first week's disk use** and you will know what your line costs in GB a day, which tells you how long you can keep.
+* **Check the disk after a week.** That tells you what your line costs in GB a day, and so how long you can keep.
 
 <div class="alert alert-warning" markdown="1">
 <span class="fa fa-exclamation-triangle me-1"></span>
@@ -149,9 +150,9 @@ a capture from a few years ago disappears a minute after the viewer starts and t
 ## When you outgrow it
 {: .subsection-header }
 
-A second sensor, somebody else depending on it, or anything you need to survive a disk failing, means a real cluster &mdash; and nothing
-is stranded when that day comes. [migrate.js](arkstore#moving-to-and-from-opensearchelasticsearch) copies the sessions into
-OpenSearch/Elasticsearch, and [esProxy](arkstore#moving-without-a-gap) can fill the new one while this keeps running.
+A second sensor, other people depending on it, or anything that has to survive a disk failing, means OpenSearch/Elasticsearch. The data
+comes with you: [migrate.js](arkstore#moving-to-and-from-opensearchelasticsearch) copies the sessions across, and
+[esProxy](arkstore#moving-without-a-gap) can fill the new database while this one keeps running.
 
 Worth reading next: [Is it for you](arkstore#is-it-for-you) for what this shape gives up, [Settings](settings) for everything you can
 change, and the [Docker guide](docker) for the other ways to run Arkime in containers.
