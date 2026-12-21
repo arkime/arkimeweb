@@ -187,23 +187,46 @@ captured-a-moment-ago sessions to show up at once.
 ## Expiring old sessions
 {: .subsection-header }
 
-Nothing removes old sessions by itself, the way [db.pl expire](settings#db) does for OpenSearch/Elasticsearch. Run `arkstoretool expire`
-from cron. It deletes the sessions indices whose newest session is older than the days you give:
+Old sessions go on their own. The viewer deletes sessions older than [arkstoreExpireDays](settings#arkstoreExpireDays), **a year** by
+default, checking once an hour. There is no cron entry to write and no [db.pl expire](settings#db) to remember.
+
+Keep less, or more:
+
+```
+[default]
+arkstoreExpireDays=90
+```
+
+`-1` or `0` keeps everything, until the disk fills. Fractions are allowed, so `arkstoreExpireDays=0.5` suits hourly indices.
+
+A viewer has to be running for this to happen &mdash; it is the viewer that does it, a minute after it starts and every hour after that, so
+a host with capture and no viewer never expires anything. Each viewer only deletes the sessions written under its own
+[prefix](settings#prefix), so two Arkime instances sharing a directory leave each other's sessions alone.
+
+Deleting sessions gives the disk back at once, there is nothing to compact or wait for afterwards.
+
+### Expiring by hand
+{: .subsection }
+
+`arkstoretool expire` does the same job on demand &mdash; a one-off clear-out, a look at what would go, or a host that has no viewer to do
+it. It deletes the sessions whose newest session is older than the days you give:
 
 ```bash
 /opt/arkime/bin/arkstoretool /opt/arkime/arkstore-data expire 90
 ```
 
-`--dry-run` after the days lists what it would delete without deleting it, and `arkstoretool <dir> delete <index>` deletes one index. A
-daily cron entry is enough:
+`--dry-run` after the days lists what it would delete without deleting it, and `arkstoretool <dir> delete <index>` deletes one index.
 
-```
-17 3 * * * /opt/arkime/bin/arkstoretool /opt/arkime/arkstore-data expire 90
-```
+<div class="alert alert-warning" markdown="1">
+<span class="fa fa-exclamation-triangle me-1"></span>
+**`arkstoretool` ignores the prefix.** It expires every sessions index in the directory, whichever Arkime instance wrote it. Where a
+directory is shared, use [arkstoreExpireDays](settings#arkstoreExpireDays) and leave the tool alone.
+</div>
 
-Deleting an index gives its disk back at once, there is nothing to compact or wait for afterwards.
+### Everything else
+{: .subsection }
 
-Three other things age out on their own schedule, with or without arkstore:
+Sessions are not the only thing that ages out, and the rest is the same with or without arkstore:
 
 * **PCAP** is capture's, not the database's. [freeSpaceG](settings#freeSpaceG) deletes the oldest pcap when the disk fills, as always. Keep
   it ahead of your session retention so sessions don't outlive their packets, and remember that Arkime does **not** support pcapDir and the
@@ -212,7 +235,7 @@ Three other things age out on their own schedule, with or without arkstore:
   [historyWeeks](settings#historyWeeks) and [detectionsWeeks](settings#detectionsWeeks), 13 weeks each by default, `0` keeps them all. This
   is what `db.pl expire` does for OpenSearch/Elasticsearch, which doesn't reach a SQLite or Postgres database. One viewer has to be the
   primary for that to happen, so on a single host set [cronQueries](settings#cronQueries)`=true` &mdash; the same setting that runs hunts,
-  periodic queries and Featherprint. It is never set for you.
+  periodic queries and Featherprint. It is never set for you. Expiring sessions does **not** need it.
 * **Featherprint** records and alerts age out through its own settings, see [Featherprint](featherprint).
 
 ## Backups

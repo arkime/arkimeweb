@@ -56,6 +56,15 @@ settings:
     text: |
       Field values seen recently, which is what makes counting and grouping by a field quick.
 
+  - key: arkstoreExpireDays
+    value: "365"
+    text: |
+      Days of sessions to keep. The viewer deletes anything older a minute after it starts and every hour after that, so nothing has to
+      be put in cron. <code>-1</code>, <code>0</code> or anything that isn't a number keeps everything until the disk fills; fractions
+      such as <code>0.5</code> suit hourly indices.
+      Only sessions written under this instance's prefix are deleted, so instances sharing a directory leave each other alone, and
+      <code>cronQueries</code> is not needed for it.
+
   - key: arkstoreRefreshInterval
     value: "60"
     text: |
