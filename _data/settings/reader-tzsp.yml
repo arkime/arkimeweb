@@ -3,7 +3,7 @@ before: |
   <p>
     Since version 4.1.0, Arkime supports listening for TZSP forwarded packets.
     You can enable TZSP support by using <code>pcapReadMethod=tzsp</code>.
-    The <code>interface</code> setting is ignored and should just be set to <code>dummy</code>.
+    The <code>interface</code> setting is ignored, but capture still requires it to be set to something.
   </p>
 
 settings:

@@ -36,7 +36,7 @@ Check out the [rules gallery](rules) for inspiration, or add your rule file to h
 
 * name - friendly name
 * when - when is the rule checked
-* ops - A set of operations to perform
+* ops - A set of operations to perform, or `detect` to raise a [detection](#detect), or both
 
 **A rule then must also have one of the following**
 {: .mb-0 }
@@ -431,6 +431,30 @@ Think of it as doing a `min(current value, 200)` or `min(20, 200)` which would b
       _maxPacketsToSave: "min 200"
 
 ```
+
+### Detect
+{: .subsection }
+
+**(Since 7.0.0)** A rule can raise a [detection](detections) instead of, or as well as, setting fields with `ops`.
+The rule's `fields:` or `expression:` decide when it matches, and the `detect:` block says what is raised:
+
+```
+---
+version: 1
+rules:
+  - name: "Telnet to the internet"
+    when: "beforeFinalSave"
+    fields:
+      protocols:
+      - telnet
+    detect:
+      id: myorg.telnet
+      severity: medium
+      category: policy-violation
+```
+
+The rest of the options, and how tuning and dedup work, are on the detections page, see
+[In a rules file](detections#in-a-rules-file). A rule with a bad `detect:` option stops capture at startup.
 
 ### Logging
 {: .subsection }
