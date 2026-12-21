@@ -492,6 +492,7 @@ Things to know:
 
 **(Since 7.0.0-rc4)** [arkstore](/arkstore) keeps the sessions on the container's own disk and a `sqlite://` [dbUrl](/settings#dbUrl) keeps everything else in one file, so this example is the whole deployment: **one container, no database to run**.
 Capture and the viewer go in the same container because arkstore needs them on the same host, and `docker.sh capture-viewer` runs both.
+Want this walked through from an empty machine, with how to get a copy of your traffic in the first place? See [Arkime@Home](/athome).
 
 Everything arkstore needs is already in the image, so there is nothing to install and no init service: capture creates the arkstore directory, and the apps create the SQLite tables the first time they start.
 
@@ -509,8 +510,8 @@ services:
       - ARKIME__dropUser=nobody
       - ARKIME__viewPort=8005
       # sessions on local disk, everything else in one SQLite file, nothing external
-      - ARKIME__sessionsDbUrl=arkstore:///opt/arkime/arkstore
-      - ARKIME__dbUrl=sqlite:///opt/arkime/db/arkime.sqlite
+      - ARKIME__sessionsDbUrl=arkstore:///opt/arkime/arkime-dbs/arkstore
+      - ARKIME__dbUrl=sqlite:///opt/arkime/arkime-dbs/arkime.sqlite
       - ARKIME__rootPlugins=arkstore.so
       # caps the memory used tidying up after writes, see arkstoreMergeRows
       - ARKIME__arkstoreMergeRows=250000
@@ -519,8 +520,7 @@ services:
     volumes:
       - /arkime/etc:/opt/arkime/etc
       - /arkime/pcap:/opt/arkime/raw
-      - /arkime/arkstore:/opt/arkime/arkstore
-      - /arkime/db:/opt/arkime/db
+      - /arkime/arkime-dbs:/opt/arkime/arkime-dbs
     restart: unless-stopped
 ```
 
@@ -528,11 +528,12 @@ Then open `http://localhost:8005` and log in as `admin`/`admin`, **and change th
 
 Things to know:
 
-* **The volumes are the data.** `/arkime/arkstore` is every session and `/arkime/db` is every user, view, hunt and history row. There are no replicas and no snapshots, so losing that disk loses everything on it &mdash; see [Backups](/arkstore#backups) before you keep anything you care about.
+* **The volumes are the data.** `/arkime/arkime-dbs` holds the sessions and the SQLite file with every user, view, hunt and history row. There are no replicas and no snapshots, so losing that disk loses everything on it &mdash; see [Backups](/arkstore#backups) before you keep anything you care about.
+* **Mount the databases somewhere the image doesn't use.** `/opt/arkime/arkime-dbs` is a path Arkime ships nothing in, so the mount can't hide anything. Don't mount over `/opt/arkime/db`: `db.pl`, `migrate.js` and the field definitions the viewer reads live there.
 * **Local disk only.** Bind these volumes to real local directories. arkstore needs the file locking that NFS and other network filesystems don't give it, and Docker Desktop's file sharing on macOS and Windows isn't a local filesystem either. Use a Linux host, or a named volume on one. Several readers are fine, but only on that one host &mdash; don't point a second container at the directory over a network mount.
 * **Sessions keep a year, pcap doesn't.** The viewer deletes sessions older than [arkstoreExpireDays](/settings#arkstoreExpireDays) on its own, 365 days by default &mdash; set `ARKIME__arkstoreExpireDays` to keep less. The pcap is separate: [freeSpaceG](/settings#freeSpaceG) deletes the oldest when the volume fills, so keep the volume big enough that the packets last as long as the sessions that point at them.
 * **This viewer has to be the primary.** `cronQueries=true` is what runs hunts, periodic queries, Featherprint and the daily deletion of old history and detections from the SQLite database. With one node it is never set for you. (Expiring sessions doesn't need it.)
-* **`chown` the volumes first.** capture drops to `dropUser` before it opens the store, so `/arkime/arkstore` and `/arkime/db` have to be writable by that user the way `/arkime/pcap` already is: `chown nobody /arkime/arkstore /arkime/db`. Without it capture starts and then can't write a session.
+* **`chown` the volumes first.** capture drops to `dropUser` before it opens the store, so `/arkime/arkime-dbs` has to be writable by that user the way `/arkime/pcap` already is: `chown nobody /arkime/arkime-dbs`. Without it capture starts and then can't write a session.
 * **One capture, one host.** This is the shape arkstore is for. Two sensors, high availability, or anything you need to grow means OpenSearch/Elasticsearch &mdash; and [migrate.js](/arkstore#moving-to-and-from-opensearchelasticsearch) moves the sessions there when that day comes.
 
 ## Sample Capture/Viewer Config File
@@ -598,7 +599,7 @@ The pcap directory has to be writable by the user capture drops to. With the exa
 chown nobody /arkime/pcap /arkime/etc
 ```
 
-The same goes for every directory capture or the viewer writes, so the [no external databases](#arkime-7-with-no-external-databases) example needs `/arkime/arkstore` and `/arkime/db` as well. capture drops privileges before it opens its databases, not after.
+The same goes for every directory capture or the viewer writes, so the [no external databases](#arkime-7-with-no-external-databases) example needs `/arkime/arkime-dbs` as well. capture drops privileges before it opens its databases, not after.
 
 Avoid `/home` based paths, they tend to have restrictive permissions.
 

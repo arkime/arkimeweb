@@ -240,6 +240,12 @@ arkstoreExpireDays=90
 
 `-1` or `0` keeps everything, until the disk fills. Fractions are allowed, so `arkstoreExpireDays=0.5` suits hourly indices.
 
+<div class="alert alert-warning" markdown="1">
+<span class="fa fa-exclamation-triangle me-1"></span>
+**Loading an old pcap file?** Its sessions are older than a year, so they are deleted within the hour of the viewer starting and the
+Sessions page stays empty. Set `arkstoreExpireDays=-1` while you are working with old captures.
+</div>
+
 A viewer has to be running for this to happen &mdash; it is the viewer that does it, a minute after it starts and every hour after that, so
 a host with capture and no viewer never expires anything. Each viewer only deletes the sessions written under its own
 [prefix](settings#prefix), so two Arkime instances sharing a directory leave each other's sessions alone.
