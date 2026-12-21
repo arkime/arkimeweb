@@ -118,7 +118,7 @@ Sessions in arkstore, everything else in the cluster you already run:
 
 ```
 [default]
-sessionsDbUrl=arkstore:///opt/arkime/arkstore-data
+sessionsDbUrl=arkstore:///opt/arkime/arkstore
 dbUrl=https://es.example.com:9200
 rootPlugins=arkstore.so
 ```
@@ -127,7 +127,7 @@ Everything on one machine, no external database:
 
 ```
 [default]
-sessionsDbUrl=arkstore:///opt/arkime/arkstore-data
+sessionsDbUrl=arkstore:///opt/arkime/arkstore
 dbUrl=sqlite:///opt/arkime/db/arkime.sqlite
 rootPlugins=arkstore.so
 ```
@@ -146,6 +146,26 @@ so set them in `[default]`.
 Capture, the viewer and the tools must all be given the same urls, and the ES Admin page and the ES health and stats tabs are only shown
 when OpenSearch/Elasticsearch is used.
 
+### Who can read it
+{: .subsection }
+
+The store is made the way capture makes its PCAP: directories `0770` and files `0660`, less your umask. Capture's group, which the viewer
+has to be in, reads and writes it; other accounts on the machine can't. A `catalog.sqlite` that is a symlink is refused.
+
+<div class="alert alert-warning" markdown="1">
+<span class="fa fa-exclamation-triangle me-1"></span>
+**Upgrading from an earlier 7.0.0 snapshot?** A store made before this keeps the modes it was made with, which let every account on the
+machine read your sessions. Close it:
+
+```bash
+chmod -R o-rwx /opt/arkime/arkstore
+```
+
+That upgrade also moves the files: `arkstore.js`, `arkstore.sessions.js` and `arkstore.node` are now in `/opt/arkime/common` and
+`migrate.js` in `/opt/arkime/db`, which leaves `/opt/arkime/arkstore` free to be what it is on this page, a data directory. Installing
+clears the old copies out for you.
+</div>
+
 ### RHEL 9 and SQLite
 {: .subsection }
 
@@ -161,13 +181,29 @@ OpenSearch/Elasticsearch you already run:
 
 ```
 [default]
-sessionsDbUrl=arkstore:///opt/arkime/arkstore-data
+sessionsDbUrl=arkstore:///opt/arkime/arkstore
 dbUrl=postgresql://arkime:password@localhost:5432/arkime
 rootPlugins=arkstore.so
 ```
 
 Any other platform whose SQLite is older than 3.35 behaves the same way. The [Docker image](docker#arkime-7-with-no-external-databases)
 is built on Debian and is not affected.
+
+### Limits
+{: .subsection }
+
+A sensor, or anyone who can send it traffic, decides much of what a session holds, so arkstore bounds what one session, search or
+change can be. The numbers are mostly OpenSearch's own defaults, and each is refused with an error that says which one you hit:
+
+* **Tagging stops at 1,000 at once.** Tag more than that in one go and nothing is tagged &mdash; "At most 1,000 tags can be added or
+  removed at once". Do it in batches. A single session also can't pass 10,000 tags; one that already has them is skipped quietly, and
+  the request still says it worked, so a session you have tagged thousands of times may not take a new one.
+* **A session is stored up to 10,000 fields, 262,144 values and arrays of 65,536.** Past that the session isn't stored, the rest of the
+  bulk still is. [esProxy](esproxy)'s tee drops a session over 16 MB.
+* **Searches are bounded too.** A regexp or wildcard (or a prefix on a field that isn't a keyword) stops at 1,000 characters, a match at
+  1,024 words, a list or shortcut at 65,536 values, and `_source` at 1,024 patterns. A regexp that would backtrack too much is run a
+  slower way instead of failing; only a back reference past the limit gives up with "regexp is too costly".
+* **A sensor can't name a field** `_id`, `node`, `firstPacket`, `lastPacket`, `index`, or anything starting with `_`.
 
 ### Settings
 {: .subsection }
@@ -212,7 +248,7 @@ Deleting sessions gives the disk back at once, there is nothing to compact or wa
 it. It deletes the sessions whose newest session is older than the days you give:
 
 ```bash
-/opt/arkime/bin/arkstoretool /opt/arkime/arkstore-data expire 90
+/opt/arkime/bin/arkstoretool /opt/arkime/arkstore expire 90
 ```
 
 `--dry-run` after the days lists what it would delete without deleting it, and `arkstoretool <dir> delete <index>` deletes one index.
@@ -245,14 +281,14 @@ There are none built in and there are no replicas, so plan for the disk failing.
 OpenSearch/Elasticsearch bulk ndjson while capture and the viewer keep running, each index read as it was when its export started:
 
 ```bash
-/opt/arkime/bin/arkstoretool /opt/arkime/arkstore-data export --tokens > /backup/arkstore-sessions.ndjson
+/opt/arkime/bin/arkstoretool /opt/arkime/arkstore export --tokens > /backup/arkstore-sessions.ndjson
 ```
 
 `--tokens` keeps the `*Tokens` fields, which `load` needs back. Name indices after `--tokens` to export only some of them. Restore into an
 empty directory, or one that doesn't have those indices:
 
 ```bash
-/opt/arkime/bin/arkstoretool /opt/arkime/arkstore-data load --merge 1000000 /backup/arkstore-sessions.ndjson
+/opt/arkime/bin/arkstoretool /opt/arkime/arkstore load --merge 1000000 /backup/arkstore-sessions.ndjson
 ```
 
 The export includes the viewer's tags, hunts and deletes. Back up the cluster and users databases too, which hold your users, views,
@@ -271,31 +307,44 @@ sessions searchable somewhere else.
 
 `migrate.js` moves sessions between OpenSearch/Elasticsearch and arkstore, and the cluster and users databases between any two of
 OpenSearch/Elasticsearch, SQLite and Postgres. It only reads its source, and a SQLite source is opened read only and must already exist. Run
-it with the node Arkime uses, from `/opt/arkime/arkstore`.
+it with the node Arkime uses:
+
+```bash
+/opt/arkime/bin/node /opt/arkime/db/migrate.js --help
+```
 
 Into arkstore and SQLite, from OpenSearch/Elasticsearch at `https://es:9200` with the default `arkime_` prefix:
 
 ```bash
-node migrate.js sessions https://es:9200 arkstore:///opt/arkime/arkstore-data
+/opt/arkime/bin/node /opt/arkime/db/migrate.js sessions https://es:9200 arkstore:///opt/arkime/arkstore
 ```
 
 ```bash
-node migrate.js cluster https://es:9200 sqlite:///opt/arkime/db/arkime.sqlite
+/opt/arkime/bin/node /opt/arkime/db/migrate.js cluster https://es:9200 sqlite:///opt/arkime/db/arkime.sqlite
 ```
 
 ```bash
-node migrate.js users https://es:9200 sqlite:///opt/arkime/db/arkime.sqlite
+/opt/arkime/bin/node /opt/arkime/db/migrate.js users https://es:9200 sqlite:///opt/arkime/db/arkime.sqlite
 ```
 
 Back the other way, after `db.pl https://es:9200 init` there, swap the two urls:
 
 ```bash
-node migrate.js sessions arkstore:///opt/arkime/arkstore-data https://es:9200
+/opt/arkime/bin/node /opt/arkime/db/migrate.js sessions arkstore:///opt/arkime/arkstore https://es:9200
 ```
 
 `--prefix` and `--to-prefix` set the prefixes, `--indices 'sessions3-2612*'` picks indices (a comma list, `*` only), `--parallel n` copies n
-indices at once and `--dry-run` lists what would be copied and writes nothing. Authentication is `--apikey`, `--basic user:pass` or
-`user:pass@` in the url, with `--insecure` or `--ca file` for TLS.
+indices at once and `--dry-run` lists what would be copied and writes nothing.
+
+Give OpenSearch/Elasticsearch credentials as a file or in the environment, so they stay out of the process list and your shell history:
+
+```bash
+export ARKIME_ES_APIKEY=...          # or ARKIME_ES_BASIC=user:pass
+/opt/arkime/bin/node /opt/arkime/db/migrate.js --apikey-file /etc/arkime/es.key sessions https://es:9200 arkstore:///opt/arkime/arkstore
+```
+
+`--apikey`, `--basic user:pass` and `user:pass@` in the url still work, with a warning. `--insecure` and `--ca file` are for
+OpenSearch/Elasticsearch only &mdash; a Postgres certificate is always checked, so use that url's `sslmode` instead.
 
 A run can be repeated. An index already in the target with as many sessions as the source is skipped, except the two newest
 (`--check-days n`), because a session deleted in the source can make the counts agree while one is missing. An index whose count differs
@@ -317,7 +366,7 @@ To switch while capture keeps running, have [esProxy](esproxy) tee the new sessi
 
    ```
    [tee]
-   sessionsDbUrl=arkstore:///opt/arkime/arkstore-data
+   sessionsDbUrl=arkstore:///opt/arkime/arkstore
    ```
 
    Every session capture bulks to OpenSearch/Elasticsearch is also written to arkstore, and hunt updates follow it.

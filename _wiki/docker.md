@@ -508,7 +508,7 @@ services:
       - ARKIME__dropUser=nobody
       - ARKIME__viewPort=8005
       # sessions on local disk, everything else in one SQLite file, nothing external
-      - ARKIME__sessionsDbUrl=arkstore:///opt/arkime/arkstore-data
+      - ARKIME__sessionsDbUrl=arkstore:///opt/arkime/arkstore
       - ARKIME__dbUrl=sqlite:///opt/arkime/db/arkime.sqlite
       - ARKIME__rootPlugins=arkstore.so
       # caps the memory used tidying up after writes, see arkstoreMergeRows
@@ -518,7 +518,7 @@ services:
     volumes:
       - /arkime/etc:/opt/arkime/etc
       - /arkime/pcap:/opt/arkime/raw
-      - /arkime/arkstore:/opt/arkime/arkstore-data
+      - /arkime/arkstore:/opt/arkime/arkstore
       - /arkime/db:/opt/arkime/db
     restart: unless-stopped
 ```

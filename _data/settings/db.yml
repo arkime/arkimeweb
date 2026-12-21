@@ -60,9 +60,12 @@ settings:
     value: the <a href="#dbUrl">dbUrl</a> setting
     text: |
       (Since 7.0.0) The sessions database capture writes and viewer searches.
-      An OpenSearch/Elasticsearch url, a ClickHouse 26.3 or later url, or a <a href="#dbPlugins">dbPlugins</a> sessions scheme.
+      An OpenSearch/Elasticsearch url, a ClickHouse 26.3 or later url, an <code>arkstore:///dir</code> directory
+      (see <a href="arkstore">arkstore</a>) or a <a href="#dbPlugins">dbPlugins</a> sessions scheme.
       Requires <a href="#dbUrl">dbUrl</a> or <a href="#elasticsearch">elasticsearch</a> to also be set for the cluster database.
-      A ClickHouse table must be created first with <code>/opt/arkime/db/ch.pl &lt;url&gt; init</code>.
+      A ClickHouse table must be created first with <code>/opt/arkime/db/ch.pl &lt;url&gt; init</code>; an arkstore directory is created for you.
+      In <a href="esproxy">esProxy</a>'s <code>[tee]</code> section only, since 7.0.0-rc4, this can be several sessions databases
+      separated by <code>;</code>, each written the same sessions; a comma is still several nodes of one database.
 
   - key: dbPrefix
     value: the <a href="#prefix">prefix</a> setting

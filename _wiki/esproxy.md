@@ -110,6 +110,15 @@ Since 7.0.0 the tee section can also set <code>sessionsDbUrl</code> to copy the 
 This lets you fill a new sessions database from existing sensors while viewers keep reading OpenSearch/Elasticsearch, which is how you
 <a href="arkstore#moving-without-a-gap">move to one</a> without a gap.
 Create the ClickHouse table first with <code>/opt/arkime/db/ch.pl &lt;url&gt; init</code>; an arkstore directory is created for you.
+Since 7.0.0-rc4 it can name more than one, separated by <code>;</code> &mdash; a comma still means several nodes of one database &mdash; so the same
+sessions can fill two databases at once, which is how you try one without giving up the other:
+<pre>
+[tee]
+sessionsDbUrl=arkstore:///opt/arkime/arkstore;clickhouse://ch.example.com:8123
+</pre>
+Each gets its own queue, so one that is slow or down doesn't hold the others up, and each is named in the log lines without its password.
+A session that arrives without an <code>_id</code> is given one, the same one in every database. If a database can't be opened, esProxy
+says which and stops at startup rather than teeing to some of them; one that fails later is logged and the rest carry on.
 The tee section also takes <code>prefix</code> (defaults to the main prefix), <code>maxBatchBytes</code> (defaults to 4MB) and the database's own settings, like <a href="settings#clickhouseDatabase">clickhouseDatabase</a> or <a href="settings#clickhouseUser">clickhouseUser</a>, or the <a href="settings#arkstore">arkstore capture settings</a>, so give esProxy the memory <code>arkstoreMergeRows</code> needs.
 Hunt updates from sensor viewers are copied too.
 <pre>
