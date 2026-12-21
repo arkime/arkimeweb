@@ -23,9 +23,9 @@ copyLink: True
 
 **(Since 7.0.0-rc4)** **Arkime with no database to run.**
 
-arkstore keeps your sessions on the Arkime machine itself. There is no cluster to size, no cluster to tune, and nothing else to keep running
-&mdash; and the sessions take **about a sixth of the disk** OpenSearch/Elasticsearch needs for the same traffic, so the machine you already
-have holds months where it used to hold weeks.
+arkstore keeps your sessions on the Arkime machine itself, so there is no cluster to size or tune and nothing else to keep running. The
+sessions take **about a sixth of the disk** OpenSearch/Elasticsearch needs for the same traffic, so the machine you already have holds
+months where it used to hold weeks.
 
 Searches get quicker, because nothing leaves the machine. The 69 built-in dashboards that take half a minute against
 OpenSearch/Elasticsearch come back in **about a second**, on about a third of the memory.
@@ -50,8 +50,8 @@ history, Featherprint, users &mdash; stays wherever [dbUrl](settings#dbUrl) poin
 {: .subsection-header }
 
 arkstore is for **one host that runs capture and the viewer together**: a small site, a home network, a lab, or a sensor with no cluster to
-send to. It is not a small OpenSearch, it is a different trade. Run OpenSearch/Elasticsearch when you need more than one host, high
-availability, or more than one capture writing the same sessions.
+send to. Run OpenSearch/Elasticsearch when you need more than one host, high availability, or more than
+one capture writing the same sessions.
 
 What it needs:
 
@@ -67,11 +67,11 @@ Several viewers, multies and `arkstoretool` can all read while capture keeps wri
 ### What you give up
 {: .subsection }
 
-Everything below is a real difference from OpenSearch/Elasticsearch, not a rough edge that will be smoothed off:
+Everything below is a difference from OpenSearch/Elasticsearch by design, not a gap a later release will fill:
 
 * **No replicas, no shards across machines, no snapshots.** One disk holds everything, and losing that disk loses the sessions. There is
   nothing to fail over to. [Back it up](#backups) yourself.
-* **No high availability.** The host is the cluster. While it reboots, nothing is searchable and nothing is captured.
+* **No high availability.** While the host reboots, nothing is searchable and nothing is captured.
 * **No cluster to grow into.** Adding a second sensor means moving to OpenSearch/Elasticsearch, or giving the second sensor its own store
   and searching them separately. Arkime's [multi viewer](multihost) can search several hosts, but one store is never spread over two.
 * **Searches use the viewer's memory and CPU.** With no separate database there is nothing between a heavy dashboard and the machine
@@ -87,8 +87,8 @@ Everything below is a real difference from OpenSearch/Elasticsearch, not a rough
   commit and has run on real sensor traffic, but it has not been run everywhere, for years, the way the other has.
 
 How big is proven? A year of the sensor in the table below &mdash; 120M sessions in 15 GB &mdash; ran every built-in dashboard twice on a viewer limited
-to 4 GB of memory, and never used 3. More than that should work the same way but hasn't been run yet, and a search across a whole year is
-still a search across a whole year: the heaviest dashboards take tens of seconds the first time.
+to 4 GB of memory, and never used 3. More than that should work the same way but hasn't been run yet, and the heaviest dashboards still
+take tens of seconds the first time they read a whole year.
 
 ## The numbers
 {: .subsection-header }
@@ -158,8 +158,8 @@ Bytes a session | 770-830 | 120-155
 Memory while searching | ES 12.7 GB | viewer 2.9-4.0 GB
 {: .table .table-bordered .table-striped }
 
-Same sessions, same fields, same searches. The difference is that arkstore only has to answer Arkime's questions, so it doesn't keep the
-extra copies a general purpose search engine keeps to answer anyone's.
+The sessions, fields and searches are the same in both. arkstore stores less because it only has to answer Arkime's queries, where a
+general purpose search engine keeps extra copies of the data so it can answer anything.
 
 It takes sessions about as fast as you can give them: around 30,000 a second when loading a backup, and around 21,000 a second when copying
 from OpenSearch/Elasticsearch. One capture writing up to about 5,000 sessions a second should be fine, though we haven't run that rate for days; at

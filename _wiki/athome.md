@@ -26,7 +26,9 @@ two processes: capture, which reads the packets off the wire, and viewer, which 
 
 You set up Docker to run those two, and mount three directories: one for the pcap, one for the databases and one for your configuration.
 Instead of OpenSearch/Elasticsearch, Arkime is configured to use [arkstore](arkstore), its new single host database for the sessions,
-with SQLite supporting the other databases.
+with SQLite supporting the other databases. It holds the same traffic in about a sixth of the disk and a third of the memory, and
+searches come back quicker rather than slower. What you give up is the cluster, not the speed:
+[no replicas, no failover, one disk that holds everything](arkstore#what-you-give-up).
 
 {% include arch-svg.html %}
 
