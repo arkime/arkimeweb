@@ -718,7 +718,7 @@ body.full-height-body {
   position: absolute;
   width: calc(100% - 21rem);
   height: calc(100% - 56px);
-  transition: all 1s ease;
+  transition: left .26s cubic-bezier(.2, 0, 0, 1), width .26s cubic-bezier(.2, 0, 0, 1);
 }
 
 .full-height-and-width-container {
@@ -728,7 +728,7 @@ body.full-height-body {
   overflow-y: auto;
   position: absolute;
   height: calc(100% - 56px);
-  transition: all 1s ease;
+  transition: left .26s cubic-bezier(.2, 0, 0, 1), width .26s cubic-bezier(.2, 0, 0, 1);
 }
 
 .left-nav {
@@ -740,7 +740,15 @@ body.full-height-body {
   position: absolute;
   word-break: break-word;
   height: calc(100% - 56px);
-  transition: width 1s ease;
+  overflow-x: hidden;
+  transition: width .26s cubic-bezier(.2, 0, 0, 1), padding .26s cubic-bezier(.2, 0, 0, 1), transform .26s cubic-bezier(.2, 0, 0, 1), opacity .16s linear;
+}
+
+/* The items keep their width while the panel closes, so the list slides out of
+   view in one piece instead of re-wrapping line by line on the way. */
+.wiki-toc > li,
+.left-nav > div.nav-pills.nav-pills-nested {
+  width: 19rem;
 }
 
 .with-footer {
@@ -754,6 +762,8 @@ body.full-height-body {
   width: 0px;
   height: 0px;
   padding: 0;
+  opacity: 0;
+  transform: translateX(-0.75rem);
 }
 .collapsed-toc .collapse-btn {
   left: 0;
@@ -775,7 +785,7 @@ body.full-height-body {
   position: absolute;
   height: calc(100% - 56px);
   background-color: #eee;
-  transition: left 1s ease;
+  transition: left .26s cubic-bezier(.2, 0, 0, 1);
 }
 .collapse-btn:hover {
   background-color: #ddd;
@@ -784,7 +794,7 @@ body.full-height-body {
   top: 50%;
   left: 0.15rem;
   position: absolute;
-  transition: all 1s ease;
+  transition: transform .26s cubic-bezier(.2, 0, 0, 1);
 }
 
 @media (max-width: 575.98px) {
@@ -1758,4 +1768,15 @@ ul.list-group.angle-list > li.list-group-item {
 /* Keep licenses like Apache-2.0 from breaking at the hyphen */
 #fpcTable td:nth-child(2) {
   white-space: nowrap;
+}
+
+/* Readers who asked for less motion get the end state, not the journey. */
+@media (prefers-reduced-motion: reduce) {
+  .left-nav,
+  .collapse-btn,
+  .collapse-btn > .fa,
+  .full-height-container,
+  .full-height-and-width-container {
+    transition: none;
+  }
 }

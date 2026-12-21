@@ -4,9 +4,20 @@ description: "esProxy sits between your Arkime sensors and OpenSearch/Elasticsea
 layout: wiki
 permalink: "/esproxy"
 copyLink: True
+tocClosed: True
 ---
 
-<div class="full-height-and-width-container with-footer p-3" markdown="1">
+- TOC
+{:toc}
+{: .left-nav .d-none .d-sm-block .with-footer .wiki-toc }
+
+<div class="collapse-btn d-none d-sm-block"
+  onclick="toggleToc()">
+  <span class="fa fa-angle-double-left">
+  </span>
+</div>
+
+<div class="full-height-container with-footer p-3" markdown="1">
 
 # ES Proxy
 {: .section-header.mt-1 }

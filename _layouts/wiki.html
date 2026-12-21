@@ -3,7 +3,7 @@
 
   {%- include head.html -%}
 
-  <body id="viewport" class="wiki-body full-height-body">
+  <body id="viewport" class="wiki-body full-height-body{% if page.tocClosed %} collapsed-toc{% endif %}">
 
     {%- include navbar.html -%}
 
