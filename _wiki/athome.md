@@ -75,8 +75,11 @@ Make the directories:
 mkdir -p /arkime/etc /arkime/raw /arkime/arkime-dbs
 ```
 
-`/arkime/raw` holds the pcap, `/arkime/arkime-dbs` holds both databases, and `/arkime/etc` is where a config file goes if you add one
-later. Everything Arkime keeps is in those three directories, so they are what you back up.
+`/arkime/raw` holds the pcap and `/arkime/arkime-dbs` holds both databases. `/arkime/etc` is where your own
+[configuration file](settings), [rules](rules), [detections](detections) and dashboards go, along with the GeoIP files if you add them
+&mdash; Arkime looks there first and then in the copies it ships, so nothing you put there is overwritten by an upgrade.
+
+Everything Arkime keeps is in those three directories, so they are what you back up.
 
 Save this as `docker-compose.yml`:
 
