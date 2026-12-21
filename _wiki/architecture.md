@@ -148,6 +148,22 @@ Here are some sample deployments of Arkime for different network architectures. 
     </g>
     <text class="cyl-t" x="32" y="36">DB</text>
   </symbol>
+  <symbol id="s-arkstore" viewBox="0 0 64 62">
+    <g class="cyl cyl-es">
+      <path class="cyl-body" d="M8 12 v38 a24 8 0 0 0 48 0 v-38"/>
+      <ellipse class="cyl-top" cx="32" cy="12" rx="24" ry="8"/>
+    </g>
+    <text class="cyl-t" x="32" y="30">arkstore</text>
+    <text class="cyl-t" x="32" y="44">sessions</text>
+  </symbol>
+  <symbol id="s-sqlite" viewBox="0 0 64 62">
+    <g class="cyl cyl-es">
+      <path class="cyl-body" d="M8 12 v38 a24 8 0 0 0 48 0 v-38"/>
+      <ellipse class="cyl-top" cx="32" cy="12" rx="24" ry="8"/>
+    </g>
+    <text class="cyl-t" x="32" y="30">SQLite</text>
+    <text class="cyl-t" x="32" y="44">the rest</text>
+  </symbol>
   <symbol id="s-cloud" viewBox="0 0 150 74">
     <path class="cloud" d="M40 64 C21 64 13 46 27 37 C22 23 41 15 53 24 C60 9 87 9 95 24 C108 15 127 24 121 39 C138 43 135 64 116 64 Z"/>
     <text class="cloud-t" x="73" y="45">Network</text>
@@ -245,6 +261,37 @@ reachable on port 8005.
 </figure>
 
 A single host deployment should usually only be used for demos and extremely low traffic networks. The read/write patterns of Arkime vs OpenSearch/Elasticsearch will tax most systems using spinning disks and is not recommended.
+
+## Single Host, No Database
+{: .subsection-header }
+
+<figure class="arch-fig" style="max-width:300px">
+<svg viewBox="0 0 300 400" role="img" aria-label="Single host Arkime deployment with no external database">
+  <rect class="chip chip-tap" x="80" y="15" width="140" height="32" rx="10"/>
+  <text class="tap-t" x="150" y="31">Mirror or Tap</text>
+  <line class="flow-traffic" x1="150" y1="48" x2="150" y2="84" marker-end="url(#mo)"/>
+
+  <rect class="machine" x="46" y="90" width="208" height="222" rx="14"/>
+  <text class="m-title" x="150" y="106">Single Host</text>
+  <line class="m-accent" x1="66" y1="116" x2="234" y2="116"/>
+  <use href="#s-capture" x="85" y="126" width="130" height="32"/>
+  <use href="#s-viewer"  x="85" y="168" width="130" height="32"/>
+  <use href="#s-wise"    x="85" y="210" width="130" height="32"/>
+  <use href="#s-pcap"     x="57"  y="252" width="54" height="52"/>
+  <use href="#s-arkstore" x="123" y="252" width="54" height="52"/>
+  <use href="#s-sqlite"   x="189" y="252" width="54" height="52"/>
+
+  <line class="flow" x1="150" y1="312" x2="150" y2="366"/>
+  <use href="#s-cloud" x="75" y="330" width="150" height="70"/>
+</svg>
+<figcaption>The same machine, with no database to run: sessions in arkstore and everything else in SQLite.</figcaption>
+</figure>
+
+**(Since 7.0.0-rc4)** The same shape as above, with the database removed rather than moved. [arkstore](arkstore) keeps the sessions in a column store on the host's own disk, a `sqlite://` [dbUrl](settings#dbUrl) keeps the files, stats, fields, hunts, history and users in one file, and nothing else has to be installed, tuned or kept running.
+
+This is the deployment the box above is usually too small for. Sessions take about a sixth of the disk OpenSearch/Elasticsearch uses for the same traffic, and the viewer searches them in its own process, so a small site, a lab or a sensor with no cluster to send to can live on one machine without a database competing with capture for memory. The [Docker example](docker#arkime-7-with-no-external-databases) is one container.
+
+What you give up is everything a cluster gives you: no replicas, no snapshots, no failover, and one disk whose loss is the sessions. Capture, the viewer and the store must be the same host on local disk, and growing to a second sensor means moving to OpenSearch/Elasticsearch. Read [Is it for you](arkstore#is-it-for-you) first, and note that every database other than OpenSearch/Elasticsearch is experimental in 7.0.0.
 
 ## Multiple Hosts Monitoring Multiple Network Segments
 {: .subsection-header }
