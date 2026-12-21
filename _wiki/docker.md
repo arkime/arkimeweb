@@ -70,7 +70,8 @@ Test it against a copy of your data, not your production cluster.
 The image is Debian based and installs the normal Arkime Debian package, so everything lives under `/opt/arkime` exactly like a package install:
 
 * `/opt/arkime/bin` - `capture`, `docker.sh`, `arkime_add_user.sh`, `arkime_update_geo.sh`
-* `/opt/arkime/db` - `db.pl` and, in Arkime 7, `ch.pl`
+* `/opt/arkime/db` - `db.pl` and, in Arkime 7, `ch.pl` and `migrate.js`
+* `/opt/arkime/bin/arkstoretool`, `/opt/arkime/plugins/arkstore.so`, `/opt/arkime/common` - **Arkime 7 only.** [arkstore](/arkstore) is in the image already, so running without an external database needs nothing installed
 * `/opt/arkime/viewer`, `/opt/arkime/cont3xt`, `/opt/arkime/wiseService`, `/opt/arkime/parliament` - the node applications
 * `/opt/arkime/etc` - **empty on purpose.** This is the directory you mount your own config into. The files the package normally ships here are in `/opt/arkime/samples` instead, so you can copy one out as a starting point:
   `docker run --rm ghcr.io/arkime/arkime/arkime:v6-latest cat /opt/arkime/samples/config.ini.sample > config.ini`
@@ -248,7 +249,7 @@ That makes it safe to run on every start, so you never have to remember a manual
 ## Setting up an Arkime environment
 {: .subsection }
 
-1. **Install OpenSearch or Elasticsearch** - containerized or standalone, either is fine. Arkime 7 can also use [ClickHouse or Postgres](/release-v7#databases) for some of its data.
+1. **Install OpenSearch or Elasticsearch** - containerized or standalone, either is fine. Arkime 7 can also use [ClickHouse or Postgres](/release-v7#databases) for some of its data, or skip this step entirely with [arkstore and SQLite](#arkime-7-with-no-external-databases).
 2. **Set up directories** - you need a directory for pcap and we recommend one for config and the extra GeoIP/RIR/OUI files.
 * The examples use `/arkime/pcap` mounted at `/opt/arkime/raw` and `/arkime/etc` mounted at `/opt/arkime/etc`.
 * They must be writable by the user capture drops to (`dropUser`, `nobody` in the examples).
@@ -528,11 +529,11 @@ Then open `http://localhost:8005` and log in as `admin`/`admin`, **and change th
 Things to know:
 
 * **The volumes are the data.** `/arkime/arkstore` is every session and `/arkime/db` is every user, view, hunt and history row. There are no replicas and no snapshots, so losing that disk loses everything on it &mdash; see [Backups](/arkstore#backups) before you keep anything you care about.
-* **Local disk only.** Bind these volumes to real local directories. arkstore coordinates through SQLite's locking and mmap, which NFS and other network filesystems don't provide, and Docker Desktop's file sharing on macOS and Windows is not a local filesystem either. Use a Linux host, or a named volume on one.
+* **Local disk only.** Bind these volumes to real local directories. arkstore needs the file locking that NFS and other network filesystems don't give it, and Docker Desktop's file sharing on macOS and Windows isn't a local filesystem either. Use a Linux host, or a named volume on one. Several readers are fine, but only on that one host &mdash; don't point a second container at the directory over a network mount.
 * **Sessions keep a year, pcap doesn't.** The viewer deletes sessions older than [arkstoreExpireDays](/settings#arkstoreExpireDays) on its own, 365 days by default &mdash; set `ARKIME__arkstoreExpireDays` to keep less. The pcap is separate: [freeSpaceG](/settings#freeSpaceG) deletes the oldest when the volume fills, so keep the volume big enough that the packets last as long as the sessions that point at them.
 * **This viewer has to be the primary.** `cronQueries=true` is what runs hunts, periodic queries, Featherprint and the daily deletion of old history and detections from the SQLite database. With one node it is never set for you. (Expiring sessions doesn't need it.)
+* **`chown` the volumes first.** capture drops to `dropUser` before it opens the store, so `/arkime/arkstore` and `/arkime/db` have to be writable by that user the way `/arkime/pcap` already is: `chown nobody /arkime/arkstore /arkime/db`. Without it capture starts and then can't write a session.
 * **One capture, one host.** This is the shape arkstore is for. Two sensors, high availability, or anything you need to grow means OpenSearch/Elasticsearch &mdash; and [migrate.js](/arkstore#moving-to-and-from-opensearchelasticsearch) moves the sessions there when that day comes.
-* Already running the viewer somewhere else? Don't point a second container at the same directory over a network mount. Several readers are fine, but only on the same host and the same local disk.
 
 ## Sample Capture/Viewer Config File
 {: .subsection }
@@ -596,6 +597,8 @@ The pcap directory has to be writable by the user capture drops to. With the exa
 ```bash
 chown nobody /arkime/pcap /arkime/etc
 ```
+
+The same goes for every directory capture or the viewer writes, so the [no external databases](#arkime-7-with-no-external-databases) example needs `/arkime/arkstore` and `/arkime/db` as well. capture drops privileges before it opens its databases, not after.
 
 Avoid `/home` based paths, they tend to have restrictive permissions.
 

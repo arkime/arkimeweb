@@ -34,6 +34,9 @@ Point [sessionsDbUrl](settings#sessionsDbUrl) at a directory and the sessions go
 history, Featherprint, users &mdash; stays wherever [dbUrl](settings#dbUrl) points, which can still be the cluster you run today. Point
 `dbUrl` at a SQLite file as well and the whole of Arkime runs on one machine with **nothing else installed at all**.
 
+There is a [live demo](https://demo7.arkime.com/arkstore/): the same 3.48M sessions as the
+[Arkime 7 demo](https://demo7.arkime.com/), searched out of arkstore instead of OpenSearch. Same Google sign-in, uploads off.
+
 <div class="alert alert-warning" markdown="1">
 <span class="fa fa-exclamation-triangle me-1"></span>
 **arkstore is experimental in 7.0.0**, as is every database other than OpenSearch/Elasticsearch. Expect changes, and read
