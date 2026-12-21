@@ -733,6 +733,7 @@ body.full-height-body {
 
 .left-nav {
   left: 0;
+  padding: 0.5rem;
   bottom: 0;
   width: 20rem;
   overflow-y: auto;
@@ -752,6 +753,7 @@ body.full-height-body {
 .collapsed-toc .left-nav {
   width: 0px;
   height: 0px;
+  padding: 0;
 }
 .collapsed-toc .collapse-btn {
   left: 0;
@@ -848,11 +850,14 @@ td[id]:hover > span.copy-link {
 /* wiki tocs, styled like the settings page toc */
 .wiki-toc, .wiki-toc ul {
   margin: 0;
-  padding: 0;
   list-style: none;
 }
+/* the inset comes from .left-nav, which is this same element, so only the
+   nested lists get their padding stripped */
+.wiki-toc ul {
+  padding: 0;
+}
 .wiki-toc {
-  padding: 1rem 0.5rem 1rem 0;
   line-height: 1.2;
 }
 .wiki-toc a {
@@ -876,6 +881,87 @@ td[id]:hover > span.copy-link {
 }
 .wiki-toc > li > ul > li > ul > li > ul a {
   padding-left: 30px;
+}
+
+/* The nav column is full height, so on a short page an unstyled list left a tall
+   empty strip that read as a page that hadn't finished loading. The panel goes on
+   the top level item rather than the list, which lets it keep the list's padding
+   as an inset, and the flex growth fills the column the way the longer settings
+   and faq navs do. */
+
+/* the list has a definite height, so the panel fills the column from it. Flex
+   would be cleaner but .d-sm-block sets display with !important. */
+.wiki-toc > li:only-child {
+  min-height: 100%;
+}
+.wiki-toc > li {
+  box-sizing: border-box;
+  padding: 0.55rem 0.4rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 76, 131, 0.14);
+  background-color: var(--primary-theme-background-color);
+}
+.wiki-toc > li + li {
+  margin-top: 0.5rem;
+}
+.wiki-toc > li > a {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.wiki-toc a {
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+.wiki-toc a:hover {
+  background-color: rgba(0, 132, 228, 0.12);
+}
+/* the section you are reading, set by setupTocHighlight */
+.wiki-toc a.toc-active {
+  font-weight: 700;
+  background-color: rgba(0, 132, 228, 0.16);
+  box-shadow: inset 3px 0 0 var(--primary-theme-light-color);
+}
+
+.dark-theme .wiki-toc > li {
+  border-color: #39424d;
+  background-color: #1b2026;
+}
+.dark-theme .wiki-toc a:hover {
+  background-color: rgba(0, 132, 228, 0.24);
+}
+.dark-theme .wiki-toc a.toc-active {
+  background-color: rgba(0, 132, 228, 0.28);
+}
+
+/* the same panel for the settings and faq TOCs, which are nav-pills rather than
+   a nested list, so every page's nav looks and behaves alike */
+.left-nav div.nav-pills.nav-pills-nested {
+  padding: 0.55rem 0.4rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 76, 131, 0.14);
+  background-color: var(--primary-theme-background-color);
+}
+.left-nav div.nav-pills.nav-pills-nested a.nav-link {
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+.left-nav div.nav-pills.nav-pills-nested a.nav-link:hover {
+  background-color: rgba(0, 132, 228, 0.12);
+}
+.left-nav div.nav-pills.nav-pills-nested a.nav-link.toc-active {
+  font-weight: 700;
+  background-color: rgba(0, 132, 228, 0.16);
+  box-shadow: inset 3px 0 0 var(--primary-theme-light-color);
+}
+.dark-theme .left-nav div.nav-pills.nav-pills-nested {
+  border-color: #39424d;
+  background-color: #1b2026;
+}
+.dark-theme .left-nav div.nav-pills.nav-pills-nested a.nav-link:hover {
+  background-color: rgba(0, 132, 228, 0.24);
+}
+.dark-theme .left-nav div.nav-pills.nav-pills-nested a.nav-link.toc-active {
+  background-color: rgba(0, 132, 228, 0.28);
 }
 
 /* opt-in wiki heading levels, add .doc-headings to the page container */

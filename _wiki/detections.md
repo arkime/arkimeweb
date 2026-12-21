@@ -8,7 +8,7 @@ copyLink: True
 
 - TOC
 {:toc}
-{: .left-nav .d-none .d-sm-block .pt-3 .with-footer .wiki-toc }
+{: .left-nav .d-none .d-sm-block .with-footer .wiki-toc }
 
 <div class="collapse-btn d-none d-sm-block"
   onclick="toggleToc()">

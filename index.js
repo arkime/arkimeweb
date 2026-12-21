@@ -191,3 +191,72 @@ function setupSortableTables () {
     showSort();
   });
 }
+
+/* Marks the section being read in the wiki TOC, so a long page's nav shows where
+   you are instead of sitting inert. No-op on pages without a .wiki-toc. */
+function setupTocHighlight () {
+  // the wiki pages build a nested list, settings and the faq a flat nav-pills
+  const toc = document.querySelector('.wiki-toc, .left-nav .nav-pills-nested');
+  const scroller = document.querySelector('.full-height-container');
+  if (!toc || !scroller) { return; }
+
+  const sections = Array.from(toc.querySelectorAll('a[href^="#"]')).map(function (link) {
+    const href = link.getAttribute('href').slice(1);
+    let id = href;
+    try { id = decodeURIComponent(href); } catch (err) { /* keep the raw href */ }
+    return { link: link, heading: document.getElementById(id) };
+  }).filter(function (section) { return section.heading; });
+
+  if (!sections.length) { return; }
+
+  let active;
+  let queued = false;
+
+  function mark (link) {
+    if (link === active) { return; }
+    if (active) { active.classList.remove('toc-active'); }
+    active = link;
+    active.classList.add('toc-active');
+  }
+
+  function update () {
+    queued = false;
+
+    // The last sections can be too short to ever reach the line below, so the
+    // bottom of the page means the last one however far up its heading sits.
+    if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) {
+      for (let i = sections.length - 1; i >= 0; i--) {
+        if (sections[i].link.offsetParent !== null) { mark(sections[i].link); return; }
+      }
+      return;
+    }
+
+    // a heading counts as current once it reaches the top of the reading pane
+    const line = scroller.getBoundingClientRect().top + 80;
+    let current;
+    for (let i = 0; i < sections.length; i++) {
+      // the settings filter hides the links it has filtered out
+      if (sections[i].link.offsetParent === null) { continue; }
+      if (sections[i].heading.getBoundingClientRect().top > line) { break; }
+      current = sections[i];
+    }
+    // before the first heading reaches the line, the first section is the one
+    if (!current) {
+      current = sections.find(function (section) { return section.link.offsetParent !== null; });
+    }
+    if (current) { mark(current.link); }
+  }
+
+  // answer the click at once, rather than leaving it to where the scroll lands
+  sections.forEach(function (section) {
+    section.link.addEventListener('click', function () { mark(section.link); });
+  });
+
+  scroller.addEventListener('scroll', function () {
+    if (queued) { return; }
+    queued = true;
+    window.requestAnimationFrame(update);
+  }, { passive: true });
+
+  update();
+}

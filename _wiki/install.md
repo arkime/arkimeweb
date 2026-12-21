@@ -9,7 +9,7 @@ copyLink: True
 
 - TOC
 {:toc}
-{: .left-nav .d-none .d-sm-block .pt-3 .with-footer .wiki-toc }
+{: .left-nav .d-none .d-sm-block .with-footer .wiki-toc }
 
 <div class="full-height-container with-footer px-3 mb-4 mt-1 doc-headings" markdown="1">
 
