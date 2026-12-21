@@ -106,9 +106,10 @@ A development snapshot: Arkime 7 is still a release candidate and arkstore is ex
 ## What you need
 {: .subsection-header }
 
-* **A Linux machine** with Docker, left on. Two cores and 8 GB of memory is plenty for a home line. It wants a local disk &mdash; not a
-  NAS mount, not Docker Desktop on a Mac or Windows, which don't give arkstore the file locking it needs.
-* **Disk for the packets.** The packets, not the sessions, are what fills a disk: a busy home line writes a few GB a day. 500 GB keeps
+* **A Linux machine** with Docker. Two cores and 8 GB of memory is plenty for monitoring your home network. Everything has to live
+  on a local disk. A NAS mount won't work, and neither will Docker Desktop on a Mac or Windows, because arkstore doesn't get the file
+  locking it needs.
+* **Disk for the packets.** The packets, not the sessions, are what fills a disk: a busy home network writes a few GB a day. 500 GB keeps
   months, and Arkime deletes the oldest when it runs low, so you can start with what you have.
 * **A copy of your traffic.** The next section covers how to get one, which takes more work than the rest of this put together.
 
@@ -117,20 +118,25 @@ A development snapshot: Arkime 7 is still a release candidate and arkstore is ex
 
 Arkime can only see packets that reach it, so something has to send them. Pick whichever your network already supports:
 
-* **A managed switch** with port mirroring, sometimes called SPAN. Mirror the port your router is on to the port your Arkime machine is
-  on. Nothing to install, and it sees everything crossing that link.
-* **A router that can forward.** Ubiquiti routers can send a copy over the network with TZSP, no mirror port needed &mdash;
-  [Arkime on the UDR7](udr7) is a full worked example, and the same approach works on other models.
+* **A managed switch** with port mirroring, sometimes called SPAN. On your switch, mirror the port your router is on to the dedicated
+  port your Arkime machine is plugged into, and Arkime sees everything crossing that link. That is an extra interface, on top of the
+  normal one the machine always needs, because a mirror port only sends and you can't reach the machine over it.
+* **A router that can forward.** Ubiquiti routers, for example, can send a copy over the network with TZSP. No mirror port, and no
+  extra interface either, because the copy arrives as ordinary UDP on the normal interface.
+  [Arkime on the UDR7](udr7) is a full worked example, and the same approach works on anything else that can send TZSP.
 * **The machine's own traffic.** With no mirror and no spare switch, point Arkime at the machine's own interface. You see only what
-  that machine sends and receives, which is enough to learn the interface on.
+  that machine sends and receives, which is enough to learn Arkime on.
 
-Whatever you pick, note the interface name on the Arkime machine (`ip link` lists them) &mdash; `eth0` below.
+With a mirror, or with the machine's own traffic, note the interface name (`ip link` lists them). It is `eth0` below.
+
+With TZSP the interface name doesn't matter. Uncomment the `pcapReadMethod` line in the compose below and capture listens for the
+packets on [tzspPort](settings#tzspPort) 37008 instead of reading a card.
 
 ## Setting it up
 {: .subsection-header }
 
 This example assumes `/arkime` is the partition you want everything on, which is where the disk you bought for the pcap should be.
-Use whatever path suits you &mdash; change the three on the left of the `:` in the volumes below and the rest follows.
+Use whatever path suits you. Change the three on the left of the `:` in the volumes below and the rest follows.
 
 Make the directories:
 
@@ -139,8 +145,8 @@ mkdir -p /arkime/etc /arkime/raw /arkime/arkime-dbs
 ```
 
 `/arkime/raw` holds the pcap and `/arkime/arkime-dbs` holds both databases. `/arkime/etc` is where your own
-[configuration file](settings), [rules](rules), [detections](detections) and dashboards go, along with the GeoIP files if you add them
-&mdash; Arkime looks there first and then in the copies it ships, so nothing you put there is overwritten by an upgrade.
+[configuration file](settings), [rules](rules), [detections](detections) and dashboards go, along with the GeoIP files if you add them.
+Arkime looks there first and then in the copies it ships, so nothing you put there is overwritten by an upgrade.
 
 Everything Arkime keeps is in those three directories, so they are what you back up.
 
@@ -158,6 +164,8 @@ services:
     environment:
       # the interface to watch, and the port to open the web page on
       - ARKIME__interface=eth0
+      # OR if you want to receive tzsp uncomment the following
+      # - ARKIME__pcapReadMethod=tzsp
       - ARKIME__viewPort=8005
       # the sessions on local disk, everything else in one file next to them
       - ARKIME__sessionsDbUrl=arkstore:///opt/arkime/arkime-dbs/arkstore
