@@ -420,7 +420,7 @@ wiseService:
         {% if section.oldId %}
           <span id="{{section.oldId}}"></span>
         {% endif %}
-        <h3 id="{{sectionId}}" class="subsection">
+        <h3 id="{{sectionId}}" class="subsection"{% if section.since %} data-since="{{section.since}}"{% endif %}>
           {{section.name}}
           <span class="fa fa-link small copy-link cursor-copy"
             onclick="copyLink(this, 'settings')">
@@ -507,7 +507,7 @@ wiseService:
         {% if section.oldId %}
           <span id="{{section.oldId}}"></span>
         {% endif %}
-        <h3 id="{{sectionId}}" class="subsection">
+        <h3 id="{{sectionId}}" class="subsection"{% if section.since %} data-since="{{section.since}}"{% endif %}>
           {{section.name}}
           <span class="fa fa-link small copy-link cursor-copy"
             onclick="copyLink(this, 'settings')">
@@ -572,7 +572,7 @@ wiseService:
       </p>
       {% for sectionId in page.readerswriters %}
         {% assign section = site.data.settings[sectionId] %}
-        <h3 id="{{sectionId}}" class="subsection">
+        <h3 id="{{sectionId}}" class="subsection"{% if section.since %} data-since="{{section.since}}"{% endif %}>
           {{section.name}}
           <span class="fa fa-link small copy-link cursor-copy"
             onclick="copyLink(this, 'settings')">
@@ -634,7 +634,7 @@ wiseService:
 
       {% for sectionId in page.specialsections %}
         {% assign section = site.data.settings[sectionId] %}
-        <h3 id="{{sectionId}}" class="subsection">
+        <h3 id="{{sectionId}}" class="subsection"{% if section.since %} data-since="{{section.since}}"{% endif %}>
           Special Sections - {{section.name}}
           <span class="fa fa-link small copy-link cursor-copy"
             onclick="copyLink(this, 'settings')">
@@ -2060,6 +2060,7 @@ maxESConns=2
       if (!sections.length) { return; }
 
       sections.forEach(function (s) {
+        var sectionSince = parseInt(s.heading.getAttribute('data-since') || '0', 10);
         register(s, s.nodes);
         s.text = normalize(s.nodes.map(function (n) { return n.textContent || ''; }).join(' '));
         s.nodes.forEach(function (n) {
@@ -2070,7 +2071,9 @@ maxESConns=2
             var ids = [];
             Array.prototype.forEach.call(tr.querySelectorAll('[id]'), function (c) { ids.push(c.id); });
             row.text = normalize(raw + ' ' + ids.join(' '));
-            row.since = sinceOf(raw);
+            // a whole section can be new, marked once on its heading rather
+            // than on every setting in it, so its settings inherit that
+            row.since = sinceOf(raw) || sectionSince;
             rows.push(row);
             s.rows.push(row);
             ids.forEach(function (id) { idOwner[id] = row; });

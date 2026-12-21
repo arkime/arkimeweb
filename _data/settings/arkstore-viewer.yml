@@ -1,4 +1,5 @@
 name: arkstore Viewer Settings
+since: 7
 before: |
   <p>
     <strong>(Since 7.0.0-rc4)</strong>
