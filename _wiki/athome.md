@@ -66,7 +66,10 @@ Whatever you pick, note the interface name on the Arkime machine (`ip link` list
 ## Setting it up
 {: .subsection-header }
 
-Make the three directories:
+This example assumes `/arkime` is the partition you want everything on, which is where the disk you bought for the pcap should be.
+Use whatever path suits you &mdash; change the three on the left of the `:` in the volumes below and the rest follows.
+
+Make the directories:
 
 ```bash
 mkdir -p /arkime/etc /arkime/raw /arkime/arkime-dbs
