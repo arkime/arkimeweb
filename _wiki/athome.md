@@ -150,7 +150,7 @@ Save this as `docker-compose.yml`:
 services:
   arkime:
     container_name: arkime
-    image: ghcr.io/arkime/arkime/arkime:snapshot-v7-latest
+    image: ghcr.io/arkime/arkime/arkime:snapshot-v7-ja4-latest
     command: /opt/arkime/bin/docker.sh capture-viewer --forever --add-admin
     network_mode: "host"
     user: root
@@ -163,6 +163,9 @@ services:
       - ARKIME__sessionsDbUrl=arkstore:///opt/arkime/arkime-dbs/arkstore
       - ARKIME__dbUrl=sqlite:///opt/arkime/arkime-dbs/arkime.sqlite
       - ARKIME__rootPlugins=arkstore.so
+      # JA4+ fingerprinting. The image carries only its own architecture's file,
+      # so the other one logs "plugin not found" and is ignored
+      - ARKIME__plugins=ja4plus.amd64.so;ja4plus.arm64.so
       # one machine, so this one runs the hunts and the housekeeping
       - ARKIME__cronQueries=true
     volumes:
@@ -181,6 +184,9 @@ docker compose up -d
 Open `http://<your-machine>:8005` and log in as **admin** / **admin**. Change that password: Settings, then Password.
 
 That is the whole install. Nothing to initialize, and no second container to start first.
+
+The image is the `-ja4` snapshot, which is the same Arkime with the [JA4+](/ja4) plugin in it. The fingerprints it adds, `tls.ja4` and the
+rest, are what let you recognise the same client or server again when the ip and the port have changed.
 
 ## Your first look
 {: .subsection-header }
