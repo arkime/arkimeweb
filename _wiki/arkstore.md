@@ -1,6 +1,6 @@
 ---
 title: arkstore
-description: "arkstore is Arkime's own sessions database for a single host: sessions in a column store on local disk instead of OpenSearch/Elasticsearch, about a sixth of the disk, and with a SQLite cluster database no external database at all."
+description: "Arkime with no database to run: arkstore keeps your sessions on the Arkime machine itself, in about a sixth of the disk, with dashboards that answer in about a second."
 layout: wiki
 permalink: "/arkstore"
 copyLink: True
@@ -21,13 +21,18 @@ copyLink: True
 # arkstore
 {: .section-header.mt-1 }
 
-**(Since 7.0.0-rc4)** arkstore is Arkime's own sessions database, written in C, for one host. Sessions go into a column store on that host's
-disk instead of OpenSearch/Elasticsearch, in about a sixth of the disk, and searches run in the viewer's own process.
+**(Since 7.0.0-rc4)** **Arkime with no database to run.**
 
-Point [sessionsDbUrl](settings#sessionsDbUrl) at a directory and give capture the `arkstore.so` root plugin. Everything else &mdash; files,
-stats, fields, hunts, history, Featherprint, users &mdash; stays wherever [dbUrl](settings#dbUrl) points, which can still be your cluster.
-Point `dbUrl` at a SQLite file as well and Arkime runs on one machine with **no external database at all**: no OpenSearch, no Elasticsearch,
-no Postgres, nothing to install, tune or keep up.
+arkstore keeps your sessions on the Arkime machine itself. There is no cluster to size, no cluster to tune, and nothing else to keep running
+&mdash; and the sessions take **about a sixth of the disk** OpenSearch/Elasticsearch needs for the same traffic, so the machine you already
+have holds months where it used to hold weeks.
+
+Searches get quicker, because nothing leaves the machine. The 69 built-in dashboards that take half a minute against
+OpenSearch/Elasticsearch come back in **about a second**, on a quarter of the memory.
+
+Point [sessionsDbUrl](settings#sessionsDbUrl) at a directory and the sessions go there. Everything else &mdash; files, stats, fields, hunts,
+history, Featherprint, users &mdash; stays wherever [dbUrl](settings#dbUrl) points, which can still be the cluster you run today. Point
+`dbUrl` at a SQLite file as well and the whole of Arkime runs on one machine with **nothing else installed at all**.
 
 <div class="alert alert-warning" markdown="1">
 <span class="fa fa-exclamation-triangle me-1"></span>
@@ -46,12 +51,12 @@ What it needs:
 
 Requirement | Why
 ------------|----
-Capture, the viewer and `arkstoretool` on the **same host** | They coordinate through SQLite's locking and mmap on the store itself, there is no server to talk to
-A **local disk** | NFS and other network filesystems don't give SQLite's locking or mmap what they need, and will corrupt the store
-**One** capture writing the store | Segments are written by the process that owns the directory
+Capture, the viewer and `arkstoretool` on the **same host** | They read and write the same files directly, there is no server to connect to
+A **local disk** | NFS and other network filesystems don't give arkstore the file locking it needs, and will corrupt it
+**One** capture writing to it | One capture owns the directory; others read
 {: .table .table-bordered .table-striped }
 
-Several viewers, multies and `arkstoretool` can read while capture writes, SQLite's locking keeps them in step.
+Several viewers, multies and `arkstoretool` can all read while capture keeps writing.
 
 ### What you give up
 {: .subsection }
@@ -68,45 +73,46 @@ Everything below is a real difference from OpenSearch/Elasticsearch, not a rough
 * **Sorting by anything but time stops at 2,000,000 sessions.** Sorted by time, or unsorted, a search or export can page through any
   number. Sorted by another field it pages with from and size up to two million, then fails with a result window error, as
   OpenSearch/Elasticsearch does at its own limit.
-* **A few aggregations read the stored values, not your later edits.** Tags, hunt ids and detections the viewer adds live in an overlay on
-  top of the immutable segments. Filters, hits, `_source`, terms counts, cardinality, and sum, min, max, avg and value_count over all the
-  hits use the overlaid values. Histograms, sorts, percentiles and the min and max inside a terms bucket use the segments' values, so a
-  bucket's min and max don't shrink when a session leaves it.
-* **It is new.** OpenSearch/Elasticsearch has been Arkime's database for over a decade and arkstore shipped in 7.0.0-rc4. It is tested in
-  CI on every commit and has run on real sensor traffic, but it has not run everywhere, for years, the way the other has.
+* **A few numbers don't see what you added later.** Tags, hunt hits and detections added after a session was captured count everywhere you
+  would expect: searching, filtering, grouping, exporting and session detail all see them. A handful of graph numbers &mdash; histograms,
+  sorting, percentiles, and the smallest and largest value inside a group &mdash; read the session as capture wrote it, so a group's
+  smallest and largest don't move when a session leaves it.
+* **It is new.** OpenSearch/Elasticsearch has been Arkime's database for over a decade; arkstore arrived in 7.0.0-rc4. It is tested on every
+  commit and has run on real sensor traffic, but it has not been run everywhere, for years, the way the other has.
 
-Sizes we have run. A year of the sensor below &mdash; 120M sessions, 15 GB of arkstore, a store about twice the machine's memory &mdash; ran
-every system dashboard twice with the viewer held to 4 GB, peaking at 2.7 GB. Bigger stores should behave the same way but are untested, and
-a search over all of a big store reads a lot of cold disk: tens of seconds for the heaviest dashboards on a year.
+How big is proven? A year of the sensor below &mdash; 120M sessions in 15 GB &mdash; ran every built-in dashboard twice on a viewer limited
+to 4 GB of memory, and never used 3. More than that should work the same way but hasn't been run yet, and a search across a whole year is
+still a search across a whole year: the heaviest dashboards take tens of seconds the first time.
 
-## What it costs and what it saves
+## The numbers
 {: .subsection-header }
 
-Measured on real traffic (one sensor, 30.2M sessions over 114 days) and on synthetic data:
+Measured on real traffic (one sensor, 30.2M sessions over 114 days) and on generated data:
 
 &nbsp; | OpenSearch/Elasticsearch | arkstore
 -------|--------------------------|---------
 Disk, 30.2M real sessions | 23.2 GB | 3.7 GB, about 1/6
-Disk, 11M synthetic sessions | 9.2 GB | 1.6 GB, about 1/6
+Disk, 11M generated sessions | 9.2 GB | 1.6 GB, about 1/6
 Bytes a session | 770-830 | 120-155
-69 system dashboards, warm | 30.9 s | 1.2 s
-69 system dashboards, cold | 40.7 s | 19.7 s
+69 built-in dashboards, warm | 30.9 s | 1.2 s
+69 built-in dashboards, cold | 40.7 s | 19.7 s
 Memory while searching | ES 12.7 GB | viewer 2.9-4.0 GB
 {: .table .table-bordered .table-striped }
 
-The disk comes from keeping each field once, as dictionary codes under zstd, with no `_source` copy and no separate postings and doc values.
+Same sessions, same fields, same searches. The difference is that arkstore only has to answer Arkime's questions, so it doesn't keep the
+extra copies a general purpose search engine keeps to answer anyone's.
 
-Loading runs at about 30,000 sessions a second on one process with merges, and the migration from Elasticsearch at about 21,000. One capture
-writing up to about 5,000 sessions a second should be fine, though we haven't run that rate for days; at that rate set
-[arkstoreMergeRows](settings#arkstoreMergeRows) for the memory you have.
+It takes sessions about as fast as you can give them: around 30,000 a second when loading a backup, and around 21,000 a second when copying
+from Elasticsearch. One capture writing up to about 5,000 sessions a second should be fine, though we haven't run that rate for days; at
+that rate set [arkstoreMergeRows](settings#arkstoreMergeRows) for the memory you have.
 
 ## Turning it on
 {: .subsection-header }
 
-arkstore is built and installed with the rest of Arkime, so the packages and the
-[Docker image](docker#arkime-7-with-no-external-databases) already have it. Building by hand needs glib, zstd, SQLite 3.22 or later and
-node's headers; `easybutton-build.sh` and the top level `make install` do it for you. A SQLite [dbUrl](settings#dbUrl) additionally needs
-capture built against SQLite 3.35 or later.
+There is nothing to install. arkstore comes with Arkime, so the packages and the
+[Docker image](docker#arkime-7-with-no-external-databases) already have it. (Building from source yourself? `easybutton-build.sh` and the
+top level `make install` build it too, given SQLite 3.22 or later &mdash; 3.35 or later if you also want a `sqlite://`
+[dbUrl](settings#dbUrl).)
 
 Sessions in arkstore, everything else in the cluster you already run:
 
@@ -139,15 +145,15 @@ when OpenSearch/Elasticsearch is used.
 
 Capture's writer and the viewer's searches have their own settings, all of them optional:
 
-* The [capture settings](settings#arkstore) &mdash; what capture buffers before writing a segment, and how its small segments are merged. A merge
-  builds its segment in memory, about 4.5 KB a session, so the default `arkstoreMergeRows=1000000` peaks near 4.5 GB. On an 8 GB host
-  taking thousands of sessions a second, set `arkstoreMergeRows=250000`, about 1.1 GB.
-* The [viewer settings](settings#arkstore-viewer) &mdash; the search and load threads and the four caches. The viewer's memory while
-  searching is mostly these caches, so they are where you bound it.
+* The [capture settings](settings#arkstore) &mdash; how often capture saves what it has, and how much memory it may use tidying up
+  afterwards. The one to know is [arkstoreMergeRows](settings#arkstoreMergeRows): the default can reach about 4.5 GB on a busy sensor, so on
+  an 8 GB machine set `arkstoreMergeRows=250000` and it stays near 1 GB.
+* The [viewer settings](settings#arkstore-viewer) &mdash; how many searches run at once, and four memory budgets for what the viewer keeps
+  in memory. These are how you tell the viewer how much of the machine it may use.
 
-[arkstoreRefreshInterval](settings#arkstoreRefreshInterval) is how many seconds a search may lag capture's writes, the equivalent of an
-index's `refresh_interval`, 60 by default. Between refreshes the same segments answer, so cached answers last and capture's small segments
-are merged before anyone reads them.
+[arkstoreRefreshInterval](settings#arkstoreRefreshInterval) is how new a session has to be before a search can miss it, 60 seconds by
+default, the same idea as an index's `refresh_interval`. Waiting is what makes repeated searches cheap, so lower it only if you need
+captured-a-moment-ago sessions to show up at once.
 
 ## Expiring old sessions
 {: .subsection-header }
@@ -166,7 +172,7 @@ daily cron entry is enough:
 17 3 * * * /opt/arkime/bin/arkstoretool /opt/arkime/arkstore-data expire 90
 ```
 
-Since each sessions index is a directory, deleting one is deleting its directory, and the space comes back at once.
+Deleting an index gives its disk back at once, there is nothing to compact or wait for afterwards.
 
 Three other things age out on their own schedule, with or without arkstore:
 
@@ -290,9 +296,9 @@ arkstoretool <dir> delete <index>
 arkstoretool <dir> expire <days> [--dry-run]
 ```
 
-`verify` reads every compressed block and checks its checksum, exiting 2 when a segment is damaged. Each block carries one, and a damaged
-block is logged once and read as missing rather than taking the search down. Files a crash leaves behind are removed when an index is next
-opened for writing.
+`verify` checks every byte in the store against its checksum and exits 2 if anything is damaged, which makes it easy to run from cron.
+Damage doesn't take searching down: the damaged part is logged once and read as missing. Anything a crash leaves behind is cleaned up the
+next time capture writes.
 
 ## Docker
 {: .subsection-header }

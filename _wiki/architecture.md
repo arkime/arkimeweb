@@ -287,9 +287,9 @@ A single host deployment should usually only be used for demos and extremely low
 <figcaption>The same machine, with no database to run: sessions in arkstore and everything else in SQLite.</figcaption>
 </figure>
 
-**(Since 7.0.0-rc4)** The same shape as above, with the database removed rather than moved. [arkstore](arkstore) keeps the sessions in a column store on the host's own disk, a `sqlite://` [dbUrl](settings#dbUrl) keeps the files, stats, fields, hunts, history and users in one file, and nothing else has to be installed, tuned or kept running.
+**(Since 7.0.0-rc4)** The same shape as above, with the database removed rather than moved. [arkstore](arkstore) keeps the sessions on the machine's own disk and a `sqlite://` [dbUrl](settings#dbUrl) keeps the files, stats, fields, hunts, history and users in one file, so there is nothing else to install, tune or keep running.
 
-This is the deployment the box above is usually too small for. Sessions take about a sixth of the disk OpenSearch/Elasticsearch uses for the same traffic, and the viewer searches them in its own process, so a small site, a lab or a sensor with no cluster to send to can live on one machine without a database competing with capture for memory. The [Docker example](docker#arkime-7-with-no-external-databases) is one container.
+This is the deployment the box above is usually too small for. The sessions take about a sixth of the disk OpenSearch/Elasticsearch needs for the same traffic, and there is no database competing with capture for memory, so a small site, a lab, or a sensor with no cluster to send to can live on one machine and still answer dashboards in about a second. The [Docker example](docker#arkime-7-with-no-external-databases) is one container.
 
 What you give up is everything a cluster gives you: no replicas, no snapshots, no failover, and one disk whose loss is the sessions. Capture, the viewer and the store must be the same host on local disk, and growing to a second sensor means moving to OpenSearch/Elasticsearch. Read [Is it for you](arkstore#is-it-for-you) first, and note that every database other than OpenSearch/Elasticsearch is experimental in 7.0.0.
 

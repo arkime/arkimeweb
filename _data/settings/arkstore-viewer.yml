@@ -2,13 +2,13 @@ name: arkstore Viewer Settings
 before: |
   <p>
     <strong>(Since 7.0.0-rc4)</strong>
-    How the viewer searches <a href="arkstore">arkstore</a>. Searches run in the viewer's own process on arkstore's threads, so with no
-    separate database these settings are what bound the viewer's CPU and memory. None of them are required.
+    How much of the machine the viewer may use to search <a href="arkstore">arkstore</a>. With no separate database, this is where you
+    decide how much goes to searching and how much is left for capture. None of them are required.
   </p>
   <p>
-    The viewer's memory while searching is mostly the four caches below. They are sized in MB and are each a budget, not a reservation:
-    only what has been read is held, and the least recently used is dropped when the budget is reached.
-    multies and esProxy read arkstore the same way and take the same settings.
+    The four MB settings are budgets, not reservations: the viewer keeps recent results and recently read data in memory up to them, and
+    drops the oldest when it reaches the limit. Lower them on a small machine, raise them if searches have memory to spare.
+    multies and esProxy search arkstore the same way and take the same settings.
   </p>
 
 after: |
@@ -26,39 +26,39 @@ settings:
   - key: arkstoreSearchThreads
     value: cores - 2, at least 2
     text: |
-      Searches that run at once. A cancelled search that is still queued stops as soon as it starts.
+      Searches that run at once. One that is cancelled before it starts never runs.
 
   - key: arkstoreLoadThreads
     value: cores - 2, at least 2 and at most 8
     text: |
-      Threads one search spreads its segments over: decompressing columns, running the query and counting ip:port pairs.
+      How widely a single search spreads across the machine's cores.
 
   - key: arkstoreSearchCacheMB
     value: "256"
     text: |
-      Answers kept, keyed by the request and the exact segments it read, so a dashboard asked again is answered from memory.
+      Recent answers kept in memory, so a dashboard asked for again comes back at once instead of being worked out twice.
       <code>0</code> turns it off.
 
   - key: arkstoreColumnCacheMB
     value: "1024"
     text: |
-      Decompressed columns kept in memory, the least recently used dropped past it and read again when needed.
-      Usually the largest of the four, and the first one to lower on a small host.
+      Session data kept ready in memory, so a search over the same days doesn't read the disk again.
+      The largest of the four, and the first to lower on a small machine.
 
   - key: arkstoreFilterCacheMB
     value: "128"
     text: |
-      Each segment's matching rows for recent query terms, which the widgets of one dashboard share.
+      Which sessions matched recent search terms, remembered so the widgets of one dashboard don't each work it out.
 
   - key: arkstoreOrdinalCacheMB
     value: "256"
     text: |
-      Each field's dictionary merged across a search's segments, so a terms aggregation counts one number per value.
+      Field values seen recently, which is what makes counting and grouping by a field quick.
 
   - key: arkstoreRefreshInterval
     value: "60"
     text: |
-      Seconds a search may lag capture's writes, the equivalent of an index's <code>refresh_interval</code>
+      How new a session can be and still be missed by a search, the same idea as an index's <code>refresh_interval</code>
       (<code>db.pl --refresh</code>, also 60).
-      Between refreshes the same segments answer, so cached answers last and capture's small segments are merged before anyone reads them.
-      <code>0</code> reads the newest segments on every search, at the cost of the caches.
+      The wait is what lets the viewer reuse recent answers, so searches stay quick.
+      <code>0</code> shows every session the moment it is saved, and gives up most of that.

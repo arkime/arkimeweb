@@ -489,7 +489,7 @@ Things to know:
 ### Arkime 7 with no external databases
 {: .subsubsection }
 
-**(Since 7.0.0-rc4)** [arkstore](/arkstore) keeps the sessions in a column store on the container's own disk and a `sqlite://` [dbUrl](/settings#dbUrl) keeps everything else in one file, so this example is the whole deployment: **one container, no database to run**.
+**(Since 7.0.0-rc4)** [arkstore](/arkstore) keeps the sessions on the container's own disk and a `sqlite://` [dbUrl](/settings#dbUrl) keeps everything else in one file, so this example is the whole deployment: **one container, no database to run**.
 Capture and the viewer go in the same container because arkstore needs them on the same host, and `docker.sh capture-viewer` runs both.
 
 Everything arkstore needs is already in the image, so there is nothing to install and no init service: capture creates the arkstore directory, and the apps create the SQLite tables the first time they start.
@@ -511,7 +511,7 @@ services:
       - ARKIME__sessionsDbUrl=arkstore:///opt/arkime/arkstore-data
       - ARKIME__dbUrl=sqlite:///opt/arkime/db/arkime.sqlite
       - ARKIME__rootPlugins=arkstore.so
-      # a merge builds its segment in memory, see arkstoreMergeRows
+      # caps the memory used tidying up after writes, see arkstoreMergeRows
       - ARKIME__arkstoreMergeRows=250000
       # the one viewer has to be the primary: hunts, periodic queries and expiring old history
       - ARKIME__cronQueries=true
