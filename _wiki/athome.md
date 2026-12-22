@@ -4,6 +4,7 @@ description: "Run Arkime 7 on one machine at home: one container, no database to
 layout: wiki
 permalink: "/athome"
 copyLink: True
+image: assets/athome-social-card.png
 tocClosed: True
 ---
 
