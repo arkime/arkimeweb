@@ -120,7 +120,15 @@ settings:
   - key: postgresPatternTimeout
     value: "60"
     text: |
-      (Since 7.0.0) Seconds a regex or wildcard search of a Postgres database from the UI can run before it is cancelled.
+      (Since 7.0.0) Seconds a slow kind of search from the UI can run on a Postgres database before it is cancelled, 0 for no limit.
+      Since 7.0.0-rc4 this covers History, detections and text, wildcard or regex searches, before that only regex and wildcard searches.
+      Two of these run at once, one for each user, the rest wait their turn.
+      Session searches never use this setting, sessions aren't stored in Postgres.
+
+  - key: sqlitePatternTimeout
+    value: "60"
+    text: |
+      (Since 7.0.0-rc4) The same as <a href="#postgresPatternTimeout">postgresPatternTimeout</a> for a SQLite database.
 
   - key: mongodbPatternTimeout
     value: "60"
