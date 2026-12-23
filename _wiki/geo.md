@@ -68,25 +68,28 @@ So paying a vendor buys you **better** country/city/ASN data for Arkime, not **m
 {: .subsection-header }
 
 Every one of these works with Arkime 7.
-Only the three that use the MaxMind record layout also work with Arkime 6 and earlier, which has no vendor detection &mdash; see [Arkime 6 and earlier](#arkime-6-and-earlier).
+Only the ones that use the MaxMind record layout also work with Arkime 6 and earlier, which has no vendor detection &mdash; see [Arkime 6 and earlier](#arkime-6-and-earlier).
 
 <div class="table-responsive" markdown="1">
 
 | Vendor | Free MMDB files | Country | Region/City | ASN | Arkime 6 | Updated | Account needed | License |
 | ------ | --------------- | ------- | ----------- | --- | -------- | ------- | -------------- | ------- |
 | [MaxMind GeoLite](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/) | `GeoLite2-Country`, `GeoLite2-City`, `GeoLite2-ASN` | yes | yes, with the City file | yes, separate file | **yes** | City and Country Tuesday and Friday, ASN every weekday | yes, free account plus a license key | GeoLite EULA, attribution required, old copies must be deleted within 30 days |
-| [db-ip Lite](https://db-ip.com/db/lite.php) | IP to Country Lite, IP to City Lite, IP to ASN Lite | yes | yes, with the City file | yes, separate file | **yes** | monthly | no | CC BY 4.0, attribution with a link back required |
+| [db-ip Lite](https://db-ip.com/db/lite.php) | IP to Country Lite, IP to City Lite, IP to ASN Lite | yes | city only, with the City file | yes, separate file | **yes** | monthly | no | CC BY 4.0, attribution with a link back required |
 | [ipinfo Lite](https://ipinfo.io/lite) | `ipinfo_lite.mmdb` | yes | no | yes, **same file** | no, 7.0.0+ | daily | yes, free signup | CC BY-SA 4.0 |
-| [GeoOpen](https://data.public.lu/en/datasets/geo-open-ip-address-geolocation-per-country-in-mmdb-format/) (CIRCL) | `GeoOpen-Country`, `GeoOpen-Country-ASN` | yes | no | yes with Country-ASN, **same file** | no, 7.0.0+ | irregular, roughly weekly | no | Open Data Commons Attribution |
+| [GeoOpen](https://data.public.lu/en/datasets/geo-open-ip-address-geolocation-per-country-in-mmdb-format/) (CIRCL) | `GeoOpen-Country`, `GeoOpen-Country-ASN` | yes | no | yes with Country-ASN, **same file** | no, 7.0.0+ | irregular, sometimes more than a month apart | no | Open Data Commons Attribution |
+| [ip-location-db](https://github.com/sapics/ip-location-db) | `user-country`, `server-country`, `origin-asn` | yes | no | yes, separate file | **yes** | daily | no | PDDL, public domain, no attribution required |
+| [ip66](https://ip66.dev/) | `ip66.mmdb` | yes | no | yes, **same file**, set both settings to it | **yes** | daily | no | CC BY 4.0, attribution required |
 | [IP2Location LITE](https://lite.ip2location.com/) | DB1 country, DB11 country/region/city, ASN LITE | yes | yes, with DB11 | yes, separate file | **yes** | 1st and 15th of each month | free signup, or the no-signup [mirror](https://download.ip2location.com/lite/) | CC BY-SA 4.0, attribution required |
 {: .table .table-striped .table-sm .table-sortable }
 </div>
 
 A rough guide:
 
-* **No account, least effort** &mdash; db-ip Lite City plus db-ip Lite ASN. Two files, a plain `curl` to update, no key, and you get city data.
+* **No account, least effort** &mdash; db-ip Lite City plus db-ip Lite ASN. Two files, a plain `curl` to update, no key, and you get city data, but no region.
 * **One file, no city data wanted** &mdash; ipinfo Lite or GeoOpen Country-ASN. Country and ASN in a single file, so you only set [geoFile](/settings#geoFile).
 * **Best free city data** &mdash; MaxMind GeoLite City plus GeoLite ASN, or IP2Location LITE DB11 plus ASN LITE. Both want an account.
+* **No attribution to give** &mdash; ip-location-db's `user-country` plus `origin-asn`, which are public domain. The same project repackages db-ip and GeoLite2 files, those keep their own licenses. `user-country` is where the people using an address are and `server-country` where the machine is, so `user-country` suits most networks.
 * **Fully open data** &mdash; GeoOpen, which is generated from public BGP announcements by [CIRCL](https://www.circl.lu/) and is country level only.
 
 Arkime does not include or redistribute any of these files, so the attribution the licenses ask for is on whoever deploys them.
@@ -145,13 +148,14 @@ Vendors store the same facts under different keys inside the MMDB, so at load ti
 | --------------------------- | ----------- | ----- |
 | `ipinfo` | `country_code`, `region_code`, `city`, `asn`, `as_name` | treated as a city database, and as carrying its own ASN data |
 | `GeoOpen` | `country.iso_code`, and `country.AutonomousSystemNumber` / `country.AutonomousSystemOrganization` | country level only; ASN data is used only when the type also contains `ASN` |
-| anything else | `country.iso_code`, `subdivisions.0.iso_code`, `city.names.en`, and `autonomous_system_number` / `autonomous_system_organization` in the ASN file | the MaxMind layout, which db-ip and IP2Location LITE also use |
+| anything else | `country.iso_code`, `subdivisions.0.iso_code`, `city.names.en`, and `autonomous_system_number` / `autonomous_system_organization` in the ASN file | the MaxMind layout, which db-ip, IP2Location LITE, ip-location-db and ip66 also use |
 {: .table .table-striped .table-sm }
 </div>
 
 Two consequences worth knowing:
 
 * **Region and city are only read when the country file's `database_type` contains `City`.** A Country-only file leaves them empty, which is correct, and so does any city database whose type string does not say `City`. IP2Location LITE DB11 reports `GeoLite2-City`, so it works.
+* **Region needs a code, not a name.** Arkime reads `subdivisions.0.iso_code`. db-ip's free City Lite only has the region's name, so with it you get the country and city but region stays empty.
 * **A geoASNFile wins over ASN data inside the geoFile.** If you use ipinfo Lite or GeoOpen Country-ASN and a `GeoLite2-ASN.mmdb` happens to be lying around in one of the default [geoASNFile](/settings#geoASNFile) paths, that stale file is what you will get. Set `geoASNFile=` to a blank string when your geoFile already has the ASN data.
 
 ### Reloading
@@ -169,9 +173,9 @@ Only the path that was found at startup is watched. If you later create a file t
 The settings were called [geoLite2Country](/settings#geoLite2Country) and [geoLite2ASN](/settings#geoLite2ASN).
 Both names are still accepted in 7.x when the new name is not set, so you do not have to change your config to upgrade.
 
-Arkime 6 only knows the MaxMind layout, with no vendor detection, so three of the five vendors work on it:
+Arkime 6 only knows the MaxMind layout, with no vendor detection, so these work on it:
 
-* **MaxMind, db-ip and IP2Location LITE work on 6.x**, because all three write MaxMind style records. db-ip even says so in its own metadata, where the ASN file reports a `database_type` of `DBIP-ASN-Lite (compat=GeoLite2-ASN)`, and both `DBIP-City-Lite` and IP2Location's DB11 contain `City`, so 6.x fills in region and city from them too.
+* **MaxMind, db-ip, IP2Location LITE, ip-location-db and ip66 work on 6.x**, because they all write MaxMind style records. db-ip even says so in its own metadata, where the ASN file reports a `database_type` of `DBIP-ASN-Lite (compat=GeoLite2-ASN)`, and both `DBIP-City-Lite` and IP2Location's DB11 contain `City`, so 6.x reads city from them too, and region where the file has its code.
 * **ipinfo and GeoOpen files do not work before 7.0.0.** They store the same facts under different keys, and without the vendor detection added in 7.0.0 `capture` looks for keys that are not there and silently finds nothing.
 
 ### Cont3xt
@@ -179,7 +183,7 @@ Arkime 6 only knows the MaxMind layout, with no vendor detection, so three of th
 
 [Cont3xt](/cont3xt) has its own MaxMind integration for on-demand lookups, configured with `geoLite2Country` and `geoLite2ASN` in its `[Maxmind]` or `[cont3xt]` section. Those settings were not renamed in 7.0.0.
 
-It has **none of the vendor detection** that 7.0.0 added to `capture`, so it needs the MaxMind record layout just like Arkime 6 does: MaxMind, db-ip and IP2Location LITE files work, ipinfo and GeoOpen files do not.
+It has **none of the vendor detection** that 7.0.0 added to `capture`, so it needs the MaxMind record layout just like Arkime 6 does: MaxMind, db-ip, IP2Location LITE, ip-location-db and ip66 files work, ipinfo and GeoOpen files do not.
 The file still opens without an error, because the MMDB container format is the same for everyone, but Cont3xt reads fixed keys &mdash; `country.iso_code`, `autonomous_system_number` and `autonomous_system_organization` &mdash; so with a file that does not use them the country and ASN badges simply stay empty.
 
 ## Keeping the Files Current
@@ -193,7 +197,7 @@ Every vendor requires or at least expects you to stay reasonably current, and Ma
 * downloads Wireshark's `manuf` to `/opt/arkime/etc/oui.txt` for the [ouiFile](/settings#ouiFile) setting
 * runs `/usr/bin/geoipupdate` if it is installed, which is MaxMind's own updater
 
-It does **not** fetch anything from db-ip, ipinfo, GeoOpen or IP2Location. For those, add your own `cron` job:
+It does **not** fetch anything from db-ip, ipinfo, GeoOpen, IP2Location, ip-location-db or ip66. For those, add your own `cron` job:
 
 <pre><code># db-ip Lite, monthly
 curl -sSfL -o /opt/arkime/etc/dbip-city-lite.mmdb.gz \
@@ -202,7 +206,16 @@ gunzip -f /opt/arkime/etc/dbip-city-lite.mmdb.gz
 
 # GeoOpen, always the newest build
 curl -sSfL -o /opt/arkime/etc/GeoOpen-Country-ASN.mmdb \
-  https://cra.circl.lu/opendata/geo-open/mmdb-country-asn/latest.mmdb</code></pre>
+  https://cra.circl.lu/opendata/geo-open/mmdb-country-asn/latest.mmdb
+
+# ip-location-db, public domain, daily
+curl -sSfL -o /opt/arkime/etc/user-country.mmdb \
+  https://github.com/sapics/ip-location-db/releases/download/latest/user-country.mmdb
+curl -sSfL -o /opt/arkime/etc/origin-asn.mmdb \
+  https://github.com/sapics/ip-location-db/releases/download/latest/origin-asn.mmdb
+
+# ip66, daily
+curl -sSfL -o /opt/arkime/etc/ip66.mmdb https://downloads.ip66.dev/db/ip66.mmdb</code></pre>
 
 Write to a temporary file and move it into place, the way `arkime_update_geo.sh` does, so a failed download cannot leave a truncated MMDB behind.
 Because `capture` reloads on change, that is all there is to it.
@@ -238,7 +251,10 @@ Use [overrideIpsFiles](/settings#overrideIpsFiles) to keep these in separate fil
 : None of the paths in [geoFile](/settings#geoFile) / [geoASNFile](/settings#geoASNFile) exist. Check the path and that the file is readable by the user `capture` drops to. Set the setting to a blank string if you do not want geo data.
 
 **Country works, city and region are always empty**
-: You are using a Country-only database, or a file whose `database_type` does not contain `City`. ipinfo Lite, GeoOpen and db-ip's Country Lite have no city data at all. Switch to a City file.
+: You are using a Country-only database, or a file whose `database_type` does not contain `City`. ipinfo Lite, GeoOpen, ip-location-db's country files, ip66 and db-ip's Country Lite have no city data at all. Switch to a City file.
+
+**Country and city work, region is always empty**
+: You are using db-ip City Lite, which has region names but not the codes Arkime reads. Use MaxMind GeoLite City if you need region.
 
 **ASN is wrong or stale while country looks right**
 : A leftover `GeoLite2-ASN.mmdb` in one of the default [geoASNFile](/settings#geoASNFile) paths is being used instead of the ASN data in your combined file. Set `geoASNFile=` blank, or delete the old file.
