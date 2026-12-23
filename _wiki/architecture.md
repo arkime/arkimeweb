@@ -147,7 +147,7 @@ A single host deployment should usually only be used for demos and extremely low
 On RHEL 9, SQLite is too old for capture to write to, so that machine runs a local Postgres for `dbUrl` instead and keeps the sessions in
 arkstore; see [RHEL 9 and SQLite](arkstore#rhel-9-and-sqlite).
 
-This is the deployment the box above is usually too small for. The sessions take about a sixth of the disk OpenSearch/Elasticsearch needs for the same traffic, and there is no database competing with capture for memory, so a small site, a lab, or a sensor with no cluster to send to can live on one machine and still answer dashboards in about a second. The [Docker example](docker#arkime-7-with-no-external-databases) is one container.
+This is the deployment the box above is usually too small for. The sessions take about a sixth of the disk OpenSearch/Elasticsearch needs for the same traffic, and there is no database competing with capture for memory, so a small site, a lab, or a sensor with no cluster to send to can live on one machine and still answer most dashboards in under a second. The [Docker example](docker#arkime-7-with-no-external-databases) is one container.
 
 What you give up is everything a cluster gives you: no replicas, no snapshots, no failover, and one disk whose loss is the sessions. Capture, the viewer and the store must be the same host on local disk, and growing to a second sensor means moving to OpenSearch/Elasticsearch. Read [Is it for you](arkstore#is-it-for-you) first, and note that every database other than OpenSearch/Elasticsearch is experimental in 7.0.0.
 

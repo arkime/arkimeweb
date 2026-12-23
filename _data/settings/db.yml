@@ -225,6 +225,9 @@ settings:
       make it so each shard has 3 hours of data. hourly1 would
       be the same as hourly and hourly24 would be the
       same as daily.
+      <br>
+      With <a href="arkstore">arkstore</a> only daily, weekly and monthly are allowed, and daily is the best choice for most.
+      Capture won't start with an hourly value.
 
   - key: maxESConns
     value: "20"

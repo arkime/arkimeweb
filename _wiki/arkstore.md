@@ -1,6 +1,6 @@
 ---
 title: arkstore
-description: "Arkime with no database to run: arkstore keeps your sessions on the Arkime machine itself, in about a sixth of the disk, with dashboards that answer in about a second."
+description: "Arkime with no database to run: arkstore keeps your sessions on the Arkime machine itself, in about a sixth of the disk, with most dashboards answering in under a second."
 layout: wiki
 permalink: "/arkstore"
 copyLink: True
@@ -27,8 +27,9 @@ arkstore keeps your sessions on the Arkime machine itself, so there is no cluste
 sessions take **about a sixth of the disk** OpenSearch/Elasticsearch needs for the same traffic, so the machine you already have holds
 months where it used to hold weeks.
 
-Searches get quicker, because nothing leaves the machine. The 69 built-in dashboards that take half a minute against
-OpenSearch/Elasticsearch come back in **about a second**, on about a third of the memory.
+Dashboards get quicker too. Over four months of one sensor's sessions, 66 of the 69 built-in dashboards reload in **under a second**
+each while new sessions keep arriving. All 69 one after another take less than half as long as on OpenSearch/Elasticsearch, on about a
+quarter of the memory. The first load after the viewer starts takes about as long on either.
 
 Point [sessionsDbUrl](settings#sessionsDbUrl) at a directory and the sessions go there. Everything else &mdash; files, stats, fields, hunts,
 history, Featherprint, users &mdash; stays wherever [dbUrl](settings#dbUrl) points, which can still be the cluster you run today. Point
@@ -75,7 +76,8 @@ Everything below is a difference from OpenSearch/Elasticsearch by design, not a 
 * **No cluster to grow into.** Adding a second sensor means moving to OpenSearch/Elasticsearch, or giving the second sensor its own store
   and searching them separately. Arkime's [multi viewer](multihost) can search several hosts, but one store is never spread over two.
 * **Searches use the viewer's memory and CPU.** With no separate database there is nothing between a heavy dashboard and the machine
-  running capture. The [caches](#settings) are what bound it.
+  running capture. [arkstoreCacheMB](settings#arkstoreCacheMB) is how much it
+  keeps between searches.
 * **Sorting by anything but time stops at 2,000,000 sessions.** Sorted by time, or unsorted, a search or export can page through any
   number. Sorted by another field it pages with from and size up to two million, then fails with a result window error, as
   OpenSearch/Elasticsearch does at its own limit. The other [limits](#limits) are listed below.
@@ -114,7 +116,7 @@ take tens of seconds the first time they read a whole year.
 </style>
 
 <figure class="ns-scope" style="max-width:680px">
-<svg viewBox="0 0 680 212" role="img" aria-label="Measured against OpenSearch on the same sessions: a sixth of the disk, dashboards in about a second instead of half a minute, and a third of the memory">
+<svg viewBox="0 0 680 212" role="img" aria-label="Measured against OpenSearch on the same sessions: a sixth of the disk, dashboards reloaded in 14 seconds instead of 30, and under a quarter of the memory">
   <rect class="ah-es" x="188" y="6" width="10" height="10" rx="2"/>
   <text class="ah-key" x="204" y="12">OpenSearch/Elasticsearch</text>
   <rect class="ah-ark" x="368" y="6" width="10" height="10" rx="2"/>
@@ -128,19 +130,19 @@ take tens of seconds the first time they read a whole year.
 
   <line class="ah-rule" x1="188" y1="88" x2="660" y2="88"/>
 
-  <text class="ah-row" x="172" y="114">69 dashboards, warm</text>
+  <text class="ah-row" x="172" y="114">69 dashboards, reloaded</text>
   <path class="ah-es"  d="M188 106 h416 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-416 z"/>
-  <text class="ah-unit" x="622" y="114">30.9 s</text>
-  <path class="ah-ark" d="M188 128 h12 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-12 z"/>
-  <text class="ah-unit" x="212" y="136">1.2 s</text>
+  <text class="ah-unit" x="622" y="114">30 s</text>
+  <path class="ah-ark" d="M188 128 h192 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-192 z"/>
+  <text class="ah-unit" x="392" y="136">14 s</text>
 
   <line class="ah-rule" x1="188" y1="158" x2="660" y2="158"/>
 
-  <text class="ah-row" x="172" y="184">Memory while searching</text>
+  <text class="ah-row" x="172" y="184">Memory after searching</text>
   <path class="ah-es"  d="M188 176 h416 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-416 z"/>
-  <text class="ah-unit" x="622" y="184">12.7 GB</text>
-  <path class="ah-ark" d="M188 198 h127 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-127 z"/>
-  <text class="ah-unit" x="327" y="206">2.9-4.0 GB</text>
+  <text class="ah-unit" x="622" y="184">9.8 GB</text>
+  <path class="ah-ark" d="M188 198 h90 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-90 z"/>
+  <text class="ah-unit" x="290" y="206">2.2 GB</text>
 </svg>
 <figcaption>Three of the rows below, drawn to scale. Each row has its own units, so compare the two bars in a row and not one row
 against another.</figcaption>
@@ -153,10 +155,16 @@ Measured on real traffic (one sensor, 30.2M sessions over 114 days) and on gener
 Disk, 30.2M real sessions | 23.2 GB | 3.7 GB, about 1/6
 Disk, 11M generated sessions | 9.2 GB | 1.6 GB, about 1/6
 Bytes a session | 770-830 | 120-155
-69 built-in dashboards, warm | 30.9 s | 1.2 s
-69 built-in dashboards, cold | 40.7 s | 19.7 s
-Memory while searching | ES 12.7 GB | viewer 2.9-4.0 GB
+69 built-in dashboards, first load | 29 s | 34 s
+69 built-in dashboards, loaded again | 30 s | 14 s
+The same, with `arkstoreCacheMB=4096` | | 11 s
+Memory after searching | 9.8 GB | 2.2 GB
 {: .table .table-bordered .table-striped }
+
+The dashboard times are the total for all 69, one after another, on a 16 core machine with 28 GB that was capturing at the time: every
+session it had, 31.2M over 117 days, with new ones arriving between loads. The first load is right after the viewer started, with
+OpenSearch/Elasticsearch already running. The slowest to load again was Connections, 4 seconds on arkstore and 9 on
+OpenSearch/Elasticsearch. Memory leaves out the system's file cache, which both use.
 
 The sessions, fields and searches are the same in both. arkstore stores less because it only has to answer Arkime's queries, where a
 general purpose search engine keeps extra copies of the data so it can answer anything.
@@ -255,8 +263,12 @@ Capture's writer and the viewer's searches have their own settings, all of them 
   afterwards. [arkstoreMergeRows](settings#arkstoreMergeRows), the one that sets that memory, takes a quarter of what the machine or
   container has, so an 8 GB machine lands near 2 GB on its own. Set it yourself if one machine runs more than one arkstore writer, since
   each takes its own quarter.
-* The [viewer settings](settings#arkstore-viewer) &mdash; how many searches run at once, and four memory budgets for what the viewer keeps
-  in memory. These are how you tell the viewer how much of the machine it may use.
+* The [viewer settings](settings#arkstore-viewer) &mdash; how many searches run at once, and
+  [arkstoreCacheMB](settings#arkstoreCacheMB), how much the viewer keeps in memory, 2 GB by default. Searches use more on top of it while
+  they run.
+* [rotateIndex](settings#rotateIndex) can be `daily`, `weekly` or `monthly`, and `daily` is the best choice for most. Capture won't start
+  with an hourly one: arkstore already keeps its files small, so hourly would only give each search more of them to open. Hourly indices
+  you already have, or copied from OpenSearch/Elasticsearch, are still searched.
 
 [arkstoreRefreshInterval](settings#arkstoreRefreshInterval) is how new a session has to be before a search can miss it, 60 seconds by
 default, the same idea as an index's `refresh_interval`. Waiting is what makes repeated searches cheap, so lower it only if you need
@@ -292,7 +304,8 @@ Keep less, or more:
 arkstoreExpireDays=90
 ```
 
-`-1` or `0` keeps everything, until the disk fills. Fractions are allowed, so `arkstoreExpireDays=0.5` suits hourly indices.
+`-1` or `0` keeps everything, until the disk fills. Whole indices are deleted, once their newest session is that old, so a daily index is kept
+at least through its day.
 
 <div class="alert alert-warning" markdown="1">
 <span class="fa fa-exclamation-triangle me-1"></span>

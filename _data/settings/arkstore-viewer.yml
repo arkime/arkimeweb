@@ -7,16 +7,15 @@ before: |
     decide how much goes to searching and how much is left for capture. None of them are required.
   </p>
   <p>
-    The four MB settings are budgets, not reservations: the viewer keeps recent results and recently read data in memory up to them, and
-    drops the oldest when it reaches the limit. Lower them on a small machine, raise them if searches have memory to spare.
-    multies and esProxy search arkstore the same way and take the same settings.
+    <a href="#arkstoreCacheMB">arkstoreCacheMB</a> is the one for memory. It is a budget, not a reservation: the viewer keeps recent
+    results and recently read data in memory up to it, and drops the oldest when it reaches the limit.
+    multies and esProxy search arkstore the same way and take the same settings, each with its own memory.
   </p>
 
 after: |
   <pre><code>[default]
   # A 4 GB viewer on a small host
-  arkstoreColumnCacheMB=512
-  arkstoreSearchCacheMB=128
+  arkstoreCacheMB=1024
   arkstoreSearchThreads=2
   </code></pre>
   <p>
@@ -34,34 +33,21 @@ settings:
     text: |
       How widely a single search spreads across the machine's cores.
 
-  - key: arkstoreSearchCacheMB
-    value: "256"
+  - key: arkstoreCacheMB
+    value: "2048"
     text: |
-      Recent answers kept in memory, so a dashboard asked for again comes back at once instead of being worked out twice.
-      <code>0</code> turns it off.
-
-  - key: arkstoreColumnCacheMB
-    value: "1024"
-    text: |
-      Session data kept ready in memory, so a search over the same days doesn't read the disk again.
-      The largest of the four, and the first to lower on a small machine.
-
-  - key: arkstoreFilterCacheMB
-    value: "128"
-    text: |
-      Which sessions matched recent search terms, remembered so the widgets of one dashboard don't each work it out.
-
-  - key: arkstoreOrdinalCacheMB
-    value: "256"
-    text: |
-      Field values seen recently, which is what makes counting and grouping by a field quick.
+      Memory for everything the viewer keeps so it doesn't read or work it out again, 64 at least. The viewer splits it up: half is
+      session data read recently, and the rest is recent answers, what each finished part of the sessions adds to a dashboard,
+      field values and which sessions matched. Lower it on a small machine. Raise it if dashboards over a long time range are slow
+      every time you load them, not only the first.
+      It isn't a limit on the viewer's whole memory, searches use more while they run.
 
   - key: arkstoreExpireDays
     value: "365"
     text: |
       Days of sessions to keep. The viewer deletes anything older a minute after it starts and every hour after that, so nothing has to
-      be put in cron. <code>-1</code>, <code>0</code> or anything that isn't a number keeps everything until the disk fills; fractions
-      such as <code>0.5</code> suit hourly indices.
+      be put in cron. <code>-1</code>, <code>0</code> or anything that isn't a number keeps everything until the disk fills.
+      Whole indices are deleted, once their newest session is this old, so a daily index is kept at least through its day.
       Only sessions written under this instance's prefix are deleted, so instances sharing a directory leave each other alone, and
       <code>cronQueries</code> is not needed for it.
 
