@@ -1,6 +1,6 @@
 ---
 title: arkstore
-description: "Arkime with no database to run: arkstore keeps your sessions on the Arkime machine itself, in about a sixth of the disk, with most dashboards answering in under a second."
+description: "Arkime with no database to run: arkstore keeps your sessions on the Arkime machine itself, in about a sixth of the disk and a quarter of the memory."
 layout: wiki
 permalink: "/arkstore"
 copyLink: True
@@ -27,24 +27,28 @@ arkstore keeps your sessions on the Arkime machine itself, so there is no cluste
 sessions take **about a sixth of the disk** OpenSearch/Elasticsearch needs for the same traffic, so the machine you already have holds
 months where it used to hold weeks.
 
-Dashboards get quicker too. Over four months of one sensor's sessions, 66 of the 69 built-in dashboards reload in **under a second**
-each while new sessions keep arriving. All 69 one after another take less than half as long as on OpenSearch/Elasticsearch, on about a
-quarter of the memory. The first load after the viewer starts takes about as long on either.
+Dashboards are **about as quick** as on OpenSearch/Elasticsearch, on **about a quarter of the memory**. Over four months of one sensor's
+sessions, 68 of the 69 built-in dashboards reload in under a second on either.
 
 Point [sessionsDbUrl](settings#sessionsDbUrl) at a directory and the sessions go there. Everything else &mdash; files, stats, fields, hunts,
 history, Featherprint, users &mdash; stays wherever [dbUrl](settings#dbUrl) points, which can still be the cluster you run today. Point
 `dbUrl` at a SQLite file as well and the whole of Arkime runs on one machine with **nothing else installed at all**.
 
-<div class="alert alert-info" markdown="1">
+<div class="row g-2 mb-3" markdown="1">
+<div class="col-md-6" markdown="1">
+<div class="alert alert-info h-100 mb-0 py-2" markdown="1">
 <span class="fa fa-play-circle me-1"></span>
 **Try it without installing anything.** The [arkstore demo](https://demo7.arkime.com/arkstore/) is the same sessions as the
 [Arkime 7 demo](https://demo7.arkime.com/), searched out of arkstore instead of OpenSearch. Same Google sign-in, uploads off.
 </div>
-
-<div class="alert alert-warning" markdown="1">
+</div>
+<div class="col-md-6" markdown="1">
+<div class="alert alert-warning h-100 mb-0 py-2" markdown="1">
 <span class="fa fa-exclamation-triangle me-1"></span>
 **arkstore is experimental in 7.0.0**, as is every database other than OpenSearch/Elasticsearch. Expect changes, and read
 [Is it for you](#is-it-for-you) before you put data you care about in it.
+</div>
+</div>
 </div>
 
 ## Is it for you
@@ -116,7 +120,7 @@ take tens of seconds the first time they read a whole year.
 </style>
 
 <figure class="ns-scope" style="max-width:680px">
-<svg viewBox="0 0 680 212" role="img" aria-label="Measured against OpenSearch on the same sessions: a sixth of the disk, dashboards reloaded in 14 seconds instead of 30, and under a quarter of the memory">
+<svg viewBox="0 0 680 142" role="img" aria-label="Measured against OpenSearch on the same sessions: a sixth of the disk and under a quarter of the memory">
   <rect class="ah-es" x="188" y="6" width="10" height="10" rx="2"/>
   <text class="ah-key" x="204" y="12">OpenSearch/Elasticsearch</text>
   <rect class="ah-ark" x="368" y="6" width="10" height="10" rx="2"/>
@@ -130,21 +134,13 @@ take tens of seconds the first time they read a whole year.
 
   <line class="ah-rule" x1="188" y1="88" x2="660" y2="88"/>
 
-  <text class="ah-row" x="172" y="114">69 dashboards, reloaded</text>
+  <text class="ah-row" x="172" y="114">Memory after searching</text>
   <path class="ah-es"  d="M188 106 h416 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-416 z"/>
-  <text class="ah-unit" x="622" y="114">30 s</text>
-  <path class="ah-ark" d="M188 128 h192 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-192 z"/>
-  <text class="ah-unit" x="392" y="136">14 s</text>
-
-  <line class="ah-rule" x1="188" y1="158" x2="660" y2="158"/>
-
-  <text class="ah-row" x="172" y="184">Memory after searching</text>
-  <path class="ah-es"  d="M188 176 h416 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-416 z"/>
-  <text class="ah-unit" x="622" y="184">9.8 GB</text>
-  <path class="ah-ark" d="M188 198 h90 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-90 z"/>
-  <text class="ah-unit" x="290" y="206">2.2 GB</text>
+  <text class="ah-unit" x="622" y="114">9.8 GB</text>
+  <path class="ah-ark" d="M188 128 h90 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-90 z"/>
+  <text class="ah-unit" x="290" y="136">2.2 GB</text>
 </svg>
-<figcaption>Three of the rows below, drawn to scale. Each row has its own units, so compare the two bars in a row and not one row
+<figcaption>Two of the rows below, drawn to scale. Each row has its own units, so compare the two bars in a row and not one row
 against another.</figcaption>
 </figure>
 
@@ -155,16 +151,18 @@ Measured on real traffic (one sensor, 30.2M sessions over 114 days) and on gener
 Disk, 30.2M real sessions | 23.2 GB | 3.7 GB, about 1/6
 Disk, 11M generated sessions | 9.2 GB | 1.6 GB, about 1/6
 Bytes a session | 770-830 | 120-155
-69 built-in dashboards, first load | 29 s | 34 s
-69 built-in dashboards, loaded again | 30 s | 14 s
-The same, with `arkstoreCacheMB=4096` | | 11 s
+69 built-in dashboards, first load | 28 s | 33 s
+69 built-in dashboards, each reloaded right away | 8 s | 12 s
+69 built-in dashboards, reloaded after all the others | 30 s | 14 s
 Memory after searching | 9.8 GB | 2.2 GB
 {: .table .table-bordered .table-striped }
 
-The dashboard times are the total for all 69, one after another, on a 16 core machine with 28 GB that was capturing at the time: every
-session it had, 31.2M over 117 days, with new ones arriving between loads. The first load is right after the viewer started, with
-OpenSearch/Elasticsearch already running. The slowest to load again was Connections, 4 seconds on arkstore and 9 on
-OpenSearch/Elasticsearch. Memory leaves out the system's file cache, which both use.
+The dashboard times are the total for all 69, on a 16 core machine with 28 GB that was capturing at the time: every session it had, 31.2M
+over 117 days, with the time range moving and new sessions arriving between loads. OpenSearch/Elasticsearch had an 8 GB heap, its default
+cache size, and had been running for hours, so its first load isn't from a cold start. Its request cache, 1% of the heap by default, is too
+small to hold all 69 dashboards at once, which is why coming back to one after all the others takes it as long as the first time. arkstore had
+its default 2 GB of caches. The slowest dashboard to reload was Connections, 3 to 4 seconds on OpenSearch/Elasticsearch and 5 to 6 on arkstore.
+Memory leaves out the system's file cache, which both use.
 
 The sessions, fields and searches are the same in both. arkstore stores less because it only has to answer Arkime's queries, where a
 general purpose search engine keeps extra copies of the data so it can answer anything.
